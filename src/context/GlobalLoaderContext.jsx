@@ -81,7 +81,6 @@ export const GlobalLoaderProvider = ({ children }) => {
     return (
         <GlobalLoaderContext.Provider value={value}>
             {children}
-            <GlobalLoadingOverlay visible={pendingCount > 0} />
         </GlobalLoaderContext.Provider>
     );
 };
