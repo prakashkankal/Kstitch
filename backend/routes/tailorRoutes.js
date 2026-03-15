@@ -268,7 +268,7 @@ router.put('/upload-banner-image', async (req, res) => {
 // @access  Private
 router.put('/update-profile', async (req, res) => {
     try {
-        const { email, name, shopName, phone, specialization, address, businessHours, location, bio } = req.body;
+        const { email, name, shopName, phone, specialization, address, businessHours, location, bio, services } = req.body;
 
         if (!email) {
             return res.status(400).json({ message: 'Email is required' });
@@ -283,6 +283,7 @@ router.put('/update-profile', async (req, res) => {
         if (address) updateData.address = address;
         if (businessHours) updateData.businessHours = businessHours;
         if (location) updateData.location = location;
+        if (services) updateData.services = services;
 
         // Handle bio explicitly (allow empty string)
         if (bio !== undefined) {
@@ -313,6 +314,7 @@ router.put('/update-profile', async (req, res) => {
             address: tailor.address,
             location: tailor.location,
             businessHours: tailor.businessHours,
+            services: tailor.services,
             userType: 'tailor',
             message: 'Profile updated successfully'
         });

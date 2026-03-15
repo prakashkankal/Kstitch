@@ -45,7 +45,23 @@ const TailorProfile = () => {
                 navigate('/');
                 return;
             }
+            
+            // Set initial data from localStorage
             setTailorData(user);
+            
+            // Fetch latest data from server
+            const fetchLatestData = async () => {
+                try {
+                    const { data } = await axios.get(`${API_URL}/api/tailors/${user._id}`);
+                    const updatedUser = { ...user, ...data };
+                    setTailorData(updatedUser);
+                    localStorage.setItem('userInfo', JSON.stringify(updatedUser));
+                } catch (error) {
+                    console.error('Error fetching latest tailor data:', error);
+                }
+            };
+
+            fetchLatestData();
             fetchPosts(); // Fetch posts on load
         } catch (error) {
             navigate('/login');

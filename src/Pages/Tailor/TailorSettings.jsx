@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import DashboardSidebar from '../../components/Tailor/DashboardSidebar'
+import axios from 'axios'
+import API_URL from '../../config/api'
 
 const TailorSettings = () => {
     const navigate = useNavigate();
@@ -25,6 +27,10 @@ const TailorSettings = () => {
         updates: true,
         messages: true
     });
+    const [services, setServices] = useState([]);
+    const [newService, setNewService] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+    const [toast, setToast] = useState(null);
 
     useEffect(() => {
         const userInfo = localStorage.getItem('userInfo');
@@ -39,6 +45,7 @@ const TailorSettings = () => {
                 return;
             }
             setTailorData(user);
+            setServices(user.services || []);
         } catch (error) {
             navigate('/login');
         }
@@ -76,6 +83,54 @@ const TailorSettings = () => {
 
     const handleUpdateTailorData = (updatedData) => {
         setTailorData(updatedData);
+        if (updatedData.services) setServices(updatedData.services);
+    };
+
+    const handleAddService = () => {
+        if (newService.trim() && !services.includes(newService.trim())) {
+            setServices([...services, newService.trim()]);
+            setNewService('');
+        }
+    };
+
+    const handleRemoveService = (serviceToRemove) => {
+        setServices(services.filter(s => s !== serviceToRemove));
+    };
+
+    const handleSaveSettings = async () => {
+        setIsSaving(true);
+        try {
+            const userInfo = JSON.parse(localStorage.getItem('userInfo'));
+            const config = {
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${userInfo.token}`,
+                },
+            };
+
+            const { data } = await axios.put(`${API_URL}/api/tailors/update-profile`, {
+                email: tailorData.email,
+                businessHours: businessHours,
+                services: services
+            }, config);
+
+            const updatedUser = {
+                ...tailorData,
+                businessHours: data.businessHours,
+                services: data.services
+            };
+            
+            localStorage.setItem('userInfo', JSON.stringify(updatedUser));
+            setTailorData(updatedUser);
+            setToast({ message: 'Settings saved successfully!', type: 'success' });
+            setTimeout(() => setToast(null), 3000);
+        } catch (error) {
+            console.error('Error saving settings:', error);
+            setToast({ message: 'Failed to save settings. Please try again.', type: 'error' });
+            setTimeout(() => setToast(null), 3000);
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     if (!tailorData) {
@@ -228,34 +283,74 @@ const TailorSettings = () => {
                         </p>
                     </div>
 
-                    {/* Notifications Section */}
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 mb-14 md:p-6 shadow-sm">
-                        <h2 className="text-lg md:text-xl font-bold text-slate-800 mb-4 md:mb-6">Notification Preferences</h2>
-                        <div className="space-y-1 md:space-y-4">
-                            {[
-                                { id: 'email', label: 'Email Notifications' },
-                                { id: 'sms', label: 'SMS Notifications' },
-                                { id: 'updates', label: 'Order Updates' },
-                                { id: 'messages', label: 'Customer Messages' }
-                            ].map((item, idx) => (
-                                <div key={item.id} className={`flex items-center justify-between py-3 md:py-0 ${idx !== 3 ? 'border-b border-slate-50 md:border-none' : ''}`}>
-                                    <span className="text-sm md:text-base text-slate-700 font-medium">{item.label}</span>
-
-                                    {/* Toggle Switches - All Screens */}
-                                    <button
-                                        onClick={() => setNotifications(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
-                                        className={`w-[58px]  h-[20px] rounded-full p-[10px] flex items-center transition-colors duration-200 outline-none ${notifications[item.id] ? 'bg-[#6b4423]' : 'bg-slate-300'}`}
-                                    >
-                                        <div className={`w-[20px] h-[20px] bg-white rounded-full transition-transform duration-200 shadow-sm ${notifications[item.id] ? 'translate-x-[24px]' : 'translate-x-0'}`} />
-                                    </button>
-                                </div>
-                            ))}
+                    {/* Services Section */}
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4 md:p-6 shadow-sm">
+                        <h2 className="text-lg md:text-xl font-bold text-slate-800 mb-4 md:mb-6">Services Offered</h2>
+                        <div className="space-y-4">
+                            <div className="flex gap-3">
+                                <input
+                                    type="text"
+                                    value={newService}
+                                    onChange={(e) => setNewService(e.target.value)}
+                                    onKeyPress={(e) => e.key === 'Enter' && handleAddService()}
+                                    placeholder="Add a service (e.g. Custom Suit, Alteration)"
+                                    className="flex-1 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6b4423]"
+                                />
+                                <button
+                                    onClick={handleAddService}
+                                    className="px-6 py-3 bg-[#6b4423] text-white rounded-xl font-bold hover:bg-[#573619] transition-all"
+                                >
+                                    Add
+                                </button>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {services.map((service, index) => (
+                                    <div key={index} className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl text-sm font-bold text-[#6b4423]">
+                                        {service}
+                                        <button onClick={() => handleRemoveService(service)} className="text-[#6b4423]/40 hover:text-red-500 transition-colors">
+                                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                ))}
+                                {services.length === 0 && (
+                                    <p className="text-sm text-slate-500 italic">No services added yet. Add some to show on your profile!</p>
+                                )}
+                            </div>
                         </div>
+                    </div>
+
+                    {/* Final Save Button */}
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4 md:p-6 shadow-sm flex items-center justify-between gap-4 mb-24 md:mb-0">
+                        <div>
+                            <h3 className="font-bold text-slate-800">Save All Changes</h3>
+                            <p className="text-xs text-slate-500">Persist your business hours and services</p>
+                        </div>
+                        <button
+                            onClick={handleSaveSettings}
+                            disabled={isSaving}
+                            className={`px-8 py-3 bg-[#6b4423] text-white rounded-xl font-bold hover:bg-[#573619] transition-all shadow-md active:scale-95 disabled:opacity-50 ${isSaving ? 'cursor-wait' : ''}`}
+                        >
+                            {isSaving ? 'Saving...' : 'Save Settings'}
+                        </button>
                     </div>
                 </div>
             </main>
-        </div>
-    )
-}
 
-export default TailorSettings
+            {/* Toast Notification */}
+            {toast && (
+                <div className={`fixed bottom-24 md:bottom-10 left-1/2 -translate-x-1/2 px-6 py-3 rounded-2xl shadow-2xl z-[100] flex items-center gap-3 animate-slide-up ${toast.type === 'success' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}`}>
+                    {toast.type === 'success' ? (
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                    ) : (
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                    )}
+                    <span className="font-bold">{toast.message}</span>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default TailorSettings;

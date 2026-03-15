@@ -23,6 +23,19 @@ const TailorDetailPage = () => {
     const [menuOpenReviewId, setMenuOpenReviewId] = useState(null);
     const [showAllReviews, setShowAllReviews] = useState(false);
     const [isLiked, setIsLiked] = useState(false);
+    const [previewImage, setPreviewImage] = useState(null);
+
+    // Body scroll lock when preview is open
+    useEffect(() => {
+        if (previewImage) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = 'unset';
+        }
+        return () => {
+            document.body.style.overflow = 'unset';
+        };
+    }, [previewImage]);
 
     const handleShareProfile = async () => {
         if (navigator.share) {
@@ -375,7 +388,11 @@ const TailorDetailPage = () => {
                                     </svg>
                                 </div>
                             )}
-                            <div className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-colors"></div>
+                            {/* Clickable Overlay */}
+                            <div 
+                                className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-colors cursor-pointer"
+                                onClick={() => tailor.bannerImage && setPreviewImage(tailor.bannerImage)}
+                            ></div>
                         </div>
 
                         {/* Profile Picture & Info Container */}
@@ -384,7 +401,12 @@ const TailorDetailPage = () => {
                             <div className="relative z-10">
                                 <div className="w-32 h-32 md:w-44 md:h-44 rounded-full border-4 border-white shadow-lg bg-white overflow-hidden flex items-center justify-center">
                                     {tailor.shopImage ? (
-                                        <img src={tailor.shopImage} alt={tailor.shopName} className="w-full h-full object-cover" />
+                                        <img 
+                                            src={tailor.shopImage} 
+                                            alt={tailor.shopName} 
+                                            className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity" 
+                                            onClick={() => setPreviewImage(tailor.shopImage)}
+                                        />
                                     ) : (
                                         <span className="text-4xl md:text-5xl font-bold text-[#6b4423]">{getInitials(tailor.shopName)}</span>
                                     )}
@@ -873,6 +895,31 @@ const TailorDetailPage = () => {
                     </div>
                 )
             }
+            {/* Image Preview Modal */}
+            {previewImage && (
+                <div
+                    className="fixed inset-0 z-[200] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer overflow-hidden"
+                    onClick={() => setPreviewImage(null)}
+                >
+                    <button
+                        className="absolute top-6 right-6 text-white bg-white/10 hover:bg-white/20 p-2 rounded-full transition-colors z-[201]"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setPreviewImage(null);
+                        }}
+                    >
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                    <img
+                        src={previewImage}
+                        alt="Preview"
+                        className="max-w-full max-h-full object-contain rounded-lg shadow-2xl transition-transform duration-300"
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                </div>
+            )}
         </div >
     );
 };

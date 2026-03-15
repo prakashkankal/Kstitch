@@ -19,8 +19,10 @@ const ProfileModal = ({ isOpen, onClose, tailorData, onUpdate }) => {
         street: '',
         city: '',
         state: '',
-        pincode: ''
+        pincode: '',
+        services: []
     });
+    const [newService, setNewService] = useState('');
     const [profileMessage, setProfileMessage] = useState('');
     const [saving, setSaving] = useState(false);
     const [shopLocation, setShopLocation] = useState({
@@ -59,7 +61,8 @@ const ProfileModal = ({ isOpen, onClose, tailorData, onUpdate }) => {
                 street: tailorData.address?.street || '',
                 city: tailorData.address?.city || '',
                 state: tailorData.address?.state || '',
-                pincode: tailorData.address?.pincode || ''
+                pincode: tailorData.address?.pincode || '',
+                services: tailorData.services || []
             });
 
             if (tailorData.location) {
@@ -159,6 +162,23 @@ const ProfileModal = ({ isOpen, onClose, tailorData, onUpdate }) => {
             }
         );
     };
+    
+    const handleAddService = () => {
+        if (newService.trim() && !profileForm.services.includes(newService.trim())) {
+            setProfileForm(prev => ({
+                ...prev,
+                services: [...prev.services, newService.trim()]
+            }));
+            setNewService('');
+        }
+    };
+
+    const handleRemoveService = (serviceToRemove) => {
+        setProfileForm(prev => ({
+            ...prev,
+            services: prev.services.filter(s => s !== serviceToRemove)
+        }));
+    };
 
     // Combined save function for both image and profile
     const handleSaveAll = async () => {
@@ -199,7 +219,8 @@ const ProfileModal = ({ isOpen, onClose, tailorData, onUpdate }) => {
                     pincode: profileForm.pincode
                 },
                 location: shopLocation,
-                businessHours: businessHours
+                businessHours: businessHours,
+                services: profileForm.services
             });
 
             const updatedUser = {
@@ -213,6 +234,7 @@ const ProfileModal = ({ isOpen, onClose, tailorData, onUpdate }) => {
                 address: data.address,
                 location: data.location,
                 businessHours: data.businessHours,
+                services: data.services,
                 shopImage: imageChanged ? imagePreview : tailorData.shopImage,
                 bannerImage: bannerChanged ? bannerPreview : tailorData.bannerImage
             };
@@ -508,6 +530,41 @@ const ProfileModal = ({ isOpen, onClose, tailorData, onUpdate }) => {
                                     </div>
                                 </div>
                             </div>
+
+                            {/* Services Section */}
+                            <div className="pt-4 border-t border-gray-100 mt-4">
+                                <h4 className="text-sm font-bold text-slate-800 mb-3">Our Services</h4>
+                                <div className="space-y-3">
+                                    <div className="flex gap-2">
+                                        <input
+                                            type="text"
+                                            value={newService}
+                                            onChange={(e) => setNewService(e.target.value)}
+                                            onKeyPress={(e) => e.key === 'Enter' && handleAddService()}
+                                            placeholder="Add a service (e.g. Wedding Suit)"
+                                            className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6b4423]"
+                                        />
+                                        <button
+                                            onClick={handleAddService}
+                                            className="px-4 py-2 bg-[#6b4423] text-white rounded-xl font-bold"
+                                        >
+                                            Add
+                                        </button>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        {profileForm.services.map((service, index) => (
+                                            <div key={index} className="flex items-center gap-1 bg-amber-50 text-[#6b4423] px-3 py-1.5 rounded-full text-xs font-bold border border-amber-200">
+                                                {service}
+                                                <button onClick={() => handleRemoveService(service)} className="hover:text-red-500">
+                                                    <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                                        <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -725,6 +782,43 @@ const ProfileModal = ({ isOpen, onClose, tailorData, onUpdate }) => {
                                     </div>
                                 </div>
 
+                                {/* Services Desktop */}
+                                <div className="mt-6 border-t border-gray-200 pt-6">
+                                    <h4 className="text-lg font-bold text-slate-800 mb-4">Our Services</h4>
+                                    <div className="space-y-4">
+                                        <div className="flex gap-3">
+                                            <input
+                                                type="text"
+                                                value={newService}
+                                                onChange={(e) => setNewService(e.target.value)}
+                                                onKeyPress={(e) => e.key === 'Enter' && handleAddService()}
+                                                placeholder="Add a service (e.g. Wedding Suit, Leather Alteration)"
+                                                className="flex-1 px-4 py-3 rounded-xl bg-white/60 border border-white/40 focus:outline-none focus:ring-2 focus:ring-[#6b4423]"
+                                            />
+                                            <button
+                                                onClick={handleAddService}
+                                                className="px-6 py-3 bg-[#6b4423] text-white rounded-xl font-bold hover:bg-[#573619] transition-all"
+                                            >
+                                                Add Service
+                                            </button>
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                            {profileForm.services.map((service, index) => (
+                                                <div key={index} className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl text-sm font-bold text-[#6b4423]">
+                                                    {service}
+                                                    <button onClick={() => handleRemoveService(service)} className="text-[#6b4423]/40 hover:text-red-500 transition-colors">
+                                                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                                            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                            ))}
+                                            {profileForm.services.length === 0 && (
+                                                <p className="text-sm text-slate-500 italic">No services added yet. Add some to show on your profile!</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
                                 {/* Location Selection Desktop */}
                                 <div className="mt-6 border-t border-gray-200 pt-6">
                                     <h4 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-3">

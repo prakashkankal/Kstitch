@@ -10,7 +10,15 @@ const router = express.Router();
 // @desc    Upload Post Image
 // @route   POST /api/posts/upload
 // @access  Private
-router.post('/upload', protect, uploadCloud.single('image'), async (req, res) => {
+router.post('/upload', protect, (req, res, next) => {
+    uploadCloud.single('image')(req, res, function (err) {
+        if (err) {
+            console.error('Multer Upload Error:', err);
+            return res.status(500).json({ message: 'Image upload failed. Please ensure Cloudinary credentials are set in .env' });
+        }
+        next();
+    });
+}, async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ message: 'No file uploaded' });

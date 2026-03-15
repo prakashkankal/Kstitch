@@ -105,8 +105,16 @@ router.post('/google', async (req, res) => {
                 _id: tailor._id,
                 name: tailor.name,
                 email: tailor.email,
+                phone: tailor.phone,
+                shopName: tailor.shopName,
+                shopImage: tailor.shopImage,
+                bannerImage: tailor.bannerImage,
+                specialization: tailor.specialization,
+                experience: tailor.experience,
+                address: tailor.address,
+                bio: tailor.bio,
+                businessHours: tailor.businessHours,
                 role: 'tailor',
-                // Add other fields as needed
                 token: generateToken(tailor._id)
             });
         }
@@ -313,9 +321,11 @@ router.put('/verify-email/:verificationToken', async (req, res) => {
                 phone: user.phone,
                 shopName: user.shopName,
                 shopImage: user.shopImage,
+                bannerImage: user.bannerImage,
                 specialization: user.specialization,
                 experience: user.experience,
                 address: user.address,
+                bio: user.bio,
                 businessHours: user.businessHours,
                 role: 'tailor',
                 token: generateToken(user._id)
@@ -392,6 +402,15 @@ router.post('/verify-otp', async (req, res) => {
                 _id: user._id,
                 name: user.name,
                 email: user.email,
+                phone: user.phone,
+                shopName: user.shopName,
+                shopImage: user.shopImage,
+                bannerImage: user.bannerImage,
+                specialization: user.specialization,
+                experience: user.experience,
+                address: user.address,
+                bio: user.bio,
+                businessHours: user.businessHours,
                 role: 'tailor',
                 token
             });
