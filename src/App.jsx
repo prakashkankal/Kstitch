@@ -7,7 +7,6 @@ import TailorDashboard from './Pages/Tailor/TailorDashboard'
 import TailorOrders from './Pages/Tailor/TailorOrders'
 import TailorCustomers from './Pages/Tailor/TailorCustomers'
 import TailorReviews from './Pages/Tailor/TailorReviews'
-
 import TailorProfile from './Pages/Tailor/TailorProfile'
 import TailorSettings from './Pages/Tailor/TailorSettings'
 import NewOrder from './Pages/Tailor/NewOrder'
