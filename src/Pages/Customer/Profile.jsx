@@ -496,7 +496,7 @@ const Profile = () => {
 
                 {/* Edit Profile Full Screen Modal */}
                 {isEditing && (
-                    <div className="fixed inset-0 bg-white z-[100] overflow-y-auto animate-slide-up">
+                    <div className="fixed inset-0 bg-white z-100 overflow-y-auto animate-slide-up">
                         <div className="sticky top-0 bg-white border-b border-slate-100 px-4 py-3 flex items-center justify-between shadow-sm z-10">
                             <button onClick={handleCancel} className="text-slate-500 font-medium px-2">Cancel</button>
                             <span className="font-bold text-lg">Edit Profile</span>
@@ -527,7 +527,7 @@ const Profile = () => {
                                     <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Email Address</label>
                                     <div className="w-full p-4 bg-slate-100 rounded-xl border border-slate-200 text-slate-500 flex justify-between items-center">
                                         <span className="truncate">{user.email}</span>
-                                        <span className="text-xs ml-2 flex-shrink-0">(Locked)</span>
+                                        <span className="text-xs ml-2 shrink-0">(Locked)</span>
                                     </div>
                                 </div>
 
@@ -571,7 +571,7 @@ const Profile = () => {
                 )}
                 {/* Modals for Mobile */}
                 {showPasswordModal && (
-                    <div className='fixed inset-0 bg-black/50 flex items-center justify-center z-[110] p-4'>
+                    <div className='fixed inset-0 bg-black/50 flex items-center justify-center z-110 p-4'>
                         <div className='bg-white rounded-2xl shadow-2xl max-w-md w-full p-6'>
                             <h3 className='text-2xl font-bold text-slate-900 mb-4'>Change Password</h3>
                             <div className='space-y-4'>
@@ -587,7 +587,7 @@ const Profile = () => {
                     </div>
                 )}
                 {showDeleteModal && (
-                    <div className='fixed inset-0 bg-black/50 flex items-center justify-center z-[110] p-4'>
+                    <div className='fixed inset-0 bg-black/50 flex items-center justify-center z-110 p-4'>
                         <div className='bg-white rounded-2xl shadow-2xl max-w-md w-full p-6'>
                             <div className='text-center'>
                                 <div className='w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4'><svg className='w-8 h-8 text-red-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z' /></svg></div>
@@ -605,7 +605,7 @@ const Profile = () => {
 
             <div className='hidden lg:flex flex-col lg:flex-row gap-0 min-h-screen'>
                 {/* Left Sidebar */}
-                <div className='lg:w-64 flex-shrink-0 bg-white shadow-lg'>
+                <div className='lg:w-64 shrink-0 bg-white shadow-lg'>
                     <div className='p-4 lg:sticky lg:top-0 lg:h-screen overflow-y-auto'>
                         {/* Back Button */}
                         <button
@@ -628,7 +628,7 @@ const Profile = () => {
                                         className='w-20 h-20 rounded-full object-cover border-4 border-[#8B7355]'
                                     />
                                 ) : (
-                                    <div className='w-20 h-20 rounded-full bg-gradient-to-br from-[#8B7355] to-[#6B5444] flex items-center justify-center text-white font-bold text-2xl'>
+                                    <div className='w-20 h-20 rounded-full bg-linear-to-br from-[#8B7355] to-[#6B5444] flex items-center justify-center text-white font-bold text-2xl'>
                                         {getInitials(user.name)}
                                     </div>
                                 )}
@@ -661,7 +661,7 @@ const Profile = () => {
                                     key={item.id}
                                     onClick={() => setActiveSection(item.id)}
                                     className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeSection === item.id
-                                        ? 'bg-gradient-to-r from-[#8B7355] to-[#6B5444] text-white shadow-md'
+                                        ? 'bg-linear-to-r from-[#8B7355] to-[#6B5444] text-white shadow-md'
                                         : 'text-slate-700 hover:bg-slate-100'
                                         }`}
                                 >
@@ -711,7 +711,7 @@ const Profile = () => {
                     {activeSection === 'profile' && (
                         <div className='overflow-hidden'>
                             {/* Profile Header */}
-                            <div className='bg-gradient-to-r from-[#8B7355] to-[#6B5444] p-6 text-white'>
+                            <div className='bg-linear-to-r from-[#8B7355] to-[#6B5444] p-6 text-white'>
                                 <h2 className='text-2xl font-bold'>Profile Information</h2>
                                 <p className='text-white/80 mt-1'>Manage your personal details</p>
                             </div>
@@ -719,16 +719,15 @@ const Profile = () => {
                             {/* Profile Form */}
                             <div className='p-6'>
                                 {/* Profile Completion Indicator */}
-                                <div className='mb-6 p-4 bg-gradient-to-r from-[#8B7355]/10 to-[#6B5444]/10 rounded-xl border border-[#8B7355]/20'>
+                                <div className='mb-6 p-4 bg-linear-to-r from-[#8B7355]/10 to-[#6B5444]/10 rounded-xl border border-[#8B7355]/20'>
                                     <div className='flex items-center justify-between mb-2'>
                                         <span className='text-sm font-semibold text-slate-700'>Profile Completion</span>
                                         <span className='text-sm font-bold text-[#8B7355]'>{getProfileCompletion().percentage}%</span>
                                     </div>
                                     <div className='w-full bg-slate-200 rounded-full h-2.5'>
                                         <div
-                                            className='bg-gradient-to-r from-[#8B7355] to-[#6B5444] h-2.5 rounded-full transition-all duration-500'
-                                            style={{ width: `${getProfileCompletion().percentage}%` }}
-                                        ></div>
+                                            className='bg-linear-to-r from-[#8B7355] to-[#6B5444] h-2.5 rounded-full transition-all duration-500'
+                                            style={{ width: `${getProfileCompletion().percentage}%` }}></div>
                                     </div>
                                     <p className='text-xs text-slate-500 mt-2'>
                                         {getProfileCompletion().filledFields} of {getProfileCompletion().totalFields} fields completed
@@ -953,7 +952,7 @@ const Profile = () => {
 
                     {activeSection === 'settings' && (
                         <div className='overflow-hidden'>
-                            <div className='bg-gradient-to-r from-[#8B7355] to-[#6B5444] p-6 text-white'>
+                            <div className='bg-linear-to-r from-[#8B7355] to-[#6B5444] p-6 text-white'>
                                 <h2 className='text-2xl font-bold'>Account Settings</h2>
                                 <p className='text-white/80 mt-1'>Manage your account preferences</p>
                             </div>

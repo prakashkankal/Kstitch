@@ -13,7 +13,7 @@ const Footer = () => {
     };
 
     return (
-        <footer className='w-full bg-[#1a1a1a] text-gray-300 py-6 md:py-12'>
+        <footer className='w-full bg-[#1a1a1a] text-gray-300 pt-6 pb-24 md:py-12'>
             <div className='max-w-7xl mx-auto px-4 md:px-6'>
                 <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8 mb-6 md:mb-8'>
                     {/* StyleEase Brand - Compact on mobile */}

@@ -191,7 +191,7 @@ const CustomerOrders = () => {
                             <button
                                 key={order._id}
                                 type="button"
-                                onClick={() => fetchOrderDetails(order._id)}
+                                onClick={() => navigate(`/order/${order._id}`)}
                                 className="w-full text-left bg-white rounded-2xl p-5 shadow-sm border border-gray-100 active:scale-[0.99] transition-transform"
                             >
                                 <div className="flex justify-between items-start mb-3">

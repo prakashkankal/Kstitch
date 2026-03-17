@@ -180,7 +180,7 @@ router.get('/details/:orderId', async (req, res) => {
             return res.status(400).json({ message: 'Invalid order ID format' });
         }
 
-        let order = await Order.findById(orderId);
+        let order = await Order.findById(orderId).populate('tailorId', 'shopName phone address');
 
         if (!order) {
             return res.status(404).json({ message: 'Order not found' });
@@ -568,11 +568,11 @@ router.put('/:orderId/status', async (req, res) => {
         // Generate Invoice Image Link if Delivered
         let whatsappMessage = '';
         let invoiceImageLink = '';
-        if (status === 'Delivered') {
+        if (status === 'Payment Completed' || status === 'Delivered') {
             try {
                 const baseUrl = process.env.API_URL || `${req.protocol}://${req.get('host')}`;
                 invoiceImageLink = `${baseUrl}/api/orders/${updatedOrder._id}/invoice-jpg`;
-                console.log('Generating Delivery Invoice Image for Order:', updatedOrder._id);
+                console.log(`Generating ${status} Invoice Image for Order:`, updatedOrder._id);
             } catch (err) {
                 console.error('Error generating invoice image link:', err);
             }
@@ -847,41 +847,82 @@ router.get('/:orderId/invoice', async (req, res) => {
         const totalXLabel = 300;
         const totalXValue = 450;
 
-        // Subtotal
-        doc.font('Helvetica').text('Subtotal', totalXLabel, y, { align: 'right', width: 140 });
-        doc.text(order.price.toFixed(2), totalXValue, y, { width: 100, align: 'center' });
-        y += 15;
+        // Calculate comprehensive pricing details (match generateInvoiceImage.js)
+        const totalAmount = Number(order.price || 0);
+        const advancePaid = Number(order.advancePayment || 0);
+        const discountAmount = Number(order.discountAmount ?? order.discount ?? 0);
+        const finalAmount = Math.max(0, totalAmount - discountAmount);
+        const currentPayment = Number(order.currentPaymentAmount || 0);
+        const remainingAmount = Number(order.remainingAmount ?? Math.max(0, finalAmount - advancePaid - currentPayment));
+        const paidSoFar = Math.max(0, finalAmount - remainingAmount);
 
-        // Advance Paid
-        if (order.advancePayment > 0) {
-            doc.text('Advance Paid', totalXLabel, y, { align: 'right', width: 140 });
-            doc.text(`(${order.advancePayment.toFixed(2)})`, totalXValue, y, { width: 100, align: 'center' });
-            y += 15;
-        }
+        // Subtotal
+        doc.font('Helvetica').fontSize(10).fillColor('#666666');
+        doc.text('Total Amount', totalXLabel, y, { align: 'right', width: 140 });
+        doc.fillColor('#000000').text(`Rs. ${totalAmount.toFixed(2)}`, totalXValue, y, { width: 100, align: 'center' });
+        y += 20;
+
+        // Discount
+        doc.fillColor('#666666');
+        doc.text('Discount', totalXLabel, y, { align: 'right', width: 140 });
+        doc.fillColor('#000000').text(`- Rs. ${discountAmount.toFixed(2)}`, totalXValue, y, { width: 100, align: 'center' });
+        y += 20;
 
         // Divider
-        doc.rect(totalXLabel, y, 250, 1).fill('#4472C4');
+        doc.rect(totalXLabel, y - 5, 200, 1).fill('#cccccc');
         y += 10;
 
-        // Total
-        doc.fontSize(12).font('Helvetica-Bold').fillColor('#000000');
+        // Advance Paid
+        doc.fillColor('#666666');
+        doc.text('Advance Paid', totalXLabel, y, { align: 'right', width: 140 });
+        doc.fillColor('#000000').text(`Rs. ${advancePaid.toFixed(2)}`, totalXValue, y, { width: 100, align: 'center' });
+        y += 20;
 
-        // Add Discount if any
-        if (order.discount > 0) {
-            doc.font('Helvetica').fontSize(10);
-            doc.text('Discount', totalXLabel, y, { align: 'right', width: 140 });
-            doc.text(`- ${order.discount.toFixed(2)}`, totalXValue, y, { width: 100, align: 'center' });
-            y += 15;
-            // Add Divider again
-            doc.rect(totalXLabel, y, 250, 1).fill('#4472C4');
-            y += 10;
+        // Current Payments (if any)
+        if (currentPayment > 0) {
+            doc.fillColor('#666666');
+            doc.text('Additional Payment', totalXLabel, y, { align: 'right', width: 140 });
+            doc.fillColor('#000000').text(`Rs. ${currentPayment.toFixed(2)}`, totalXValue, y, { width: 100, align: 'center' });
+            y += 20;
         }
 
-        const finalTotal = Math.max(0, order.price - order.advancePayment - (order.discount || 0));
+        // Total Paid So Far
+        doc.font('Helvetica-Bold').fillColor('#16A34A');
+        doc.text('Total Paid So Far', totalXLabel, y, { align: 'right', width: 140 });
+        doc.text(`Rs. ${paidSoFar.toFixed(2)}`, totalXValue, y, { width: 100, align: 'center' });
+        y += 25;
 
-        doc.fontSize(12).font('Helvetica-Bold').fillColor('#000000');
-        doc.text('TOTAL', totalXLabel, y, { align: 'right', width: 140 });
-        doc.text('Rs. ' + finalTotal.toFixed(2), totalXValue, y, { width: 100, align: 'center' });
+        // Main Divider
+        doc.rect(totalXLabel, y - 5, 200, 2).fill('#4472C4');
+        y += 10;
+
+        // Remaining Balance
+        doc.fontSize(12).font('Helvetica-Bold');
+        if (remainingAmount > 0) {
+            doc.fillColor('#DC2626');
+            doc.text('Remaining Balance', totalXLabel, y, { align: 'right', width: 140 });
+            doc.text(`Rs. ${remainingAmount.toFixed(2)}`, totalXValue, y, { width: 100, align: 'center' });
+        } else {
+            doc.fillColor('#16A34A');
+            doc.text('BALANCE DUE', totalXLabel, y, { align: 'right', width: 140 });
+            doc.text('PAID IN FULL', totalXValue, y, { width: 100, align: 'center' });
+        }
+        y += 30;
+
+        // Payment Status Text
+        let paymentStatusText = 'Unpaid';
+        if (order.paymentStatus === 'paid' || remainingAmount === 0) {
+            paymentStatusText = 'Paid in Full';
+        } else if (order.paymentStatus === 'partial') {
+            paymentStatusText = 'Partial Payment';
+        } else if (order.paymentStatus === 'scheduled') {
+            paymentStatusText = 'Payment Scheduled';
+        } else if (paidSoFar > 0) {
+            paymentStatusText = 'Partial Payment';
+        }
+
+        doc.fontSize(10).font('Helvetica-Oblique').fillColor('#666666');
+        doc.text(`Payment Status: ${paymentStatusText}`, 350, y, { align: 'right', width: 200 });
 
         // Paid Stamp if delivered
         doc.moveDown(4);

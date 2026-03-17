@@ -16,6 +16,7 @@ import MeasurementPresets from './Pages/Tailor/MeasurementPresets'
 import TailorNearMe from './Pages/Tailor/TailorNearMe'
 import Login from './Pages/Login'
 import UserRegistration from './Pages/UserRegistration'
+import OrderTracking from './Pages/Customer/OrderTracking'
 import Profile from './Pages/Customer/Profile'
 import CustomerOrders from './Pages/Customer/CustomerOrders'
 import TailorDetailPage from './Pages/Tailor/TailorDetailPage'
@@ -87,6 +88,7 @@ const App = () => {
 
           <Route path="/profile" element={<Profile />} />
           <Route path="/my-orders" element={<CustomerOrders />} />
+          <Route path="/order/:orderId" element={<OrderTracking />} />
           <Route path="/tailor/:id" element={
             <>
               <div className="hidden md:block">

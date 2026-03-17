@@ -133,7 +133,11 @@ const orderSchema = new mongoose.Schema({
     status: {
         type: String,
         required: true,
-        enum: ['Order Created', 'Cutting Completed', 'Order Completed', 'Payment Completed', 'Pending', 'In Progress', 'Completed', 'Cancelled', 'Delivered', 'Draft'],
+        enum: [
+            'Order Created', 'Cutting Completed', 'Order Completed', 'Payment Completed', 
+            'Pending', 'In Progress', 'Completed', 'Cancelled', 'Delivered', 'Draft',
+            'ORDER_CREATED', 'CUTTING_COMPLETED', 'STITCHING_COMPLETED', 'READY_FOR_DELIVERY'
+        ],
         default: 'Order Created'
     },
     dueDate: {

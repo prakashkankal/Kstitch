@@ -498,9 +498,7 @@ const OrderDetailsPage = () => {
 
         // Validate payment data
         if (!validatePayment()) {
-            // Scroll to first error
-            const firstErrorField = Object.keys(paymentErrors)[0];
-            console.log('Validation errors:', paymentErrors, 'First error:', firstErrorField);
+            console.log('Validation errors:', paymentErrors);
             return;
         }
 
@@ -555,6 +553,12 @@ const OrderDetailsPage = () => {
 
             // Hide payment section
             setShowPaymentSection(false);
+
+            // Show updated invoice sharing options
+            setDeliveryData({
+                invoiceImageLink: data.invoiceImageLink || `${API_URL}/api/orders/${order._id}/invoice-jpg`
+            });
+            setShowDeliveryModal(true);
 
         } catch (err) {
             console.error('Error completing payment:', err);
@@ -615,56 +619,14 @@ const OrderDetailsPage = () => {
                 setOrder(refreshRes.data.order);
             }
 
-            // Generate updated invoice with new payment information
-            const invoiceImageLink = `${API_URL}/api/orders/${order._id}/invoice-jpg?t=${Date.now()}`;
-
-            // Reset form
             setPostDeliveryPayment({ amount: '', method: 'Cash', notes: '' });
-
-            // Show delivery/share modal with updated invoice
-            setDeliveryData({
-                invoiceImageLink: invoiceImageLink
-            });
-            setShowDeliveryModal(true);
-
+            setActiveSection('measurements');
         } catch (err) {
             console.error('Error recording post-delivery payment:', err);
             setPostDeliveryError(err.response?.data?.message || 'Failed to record payment');
         } finally {
             setUpdatingStatus(false);
         }
-    };
-
-    const handleNotesUpdate = async () => {
-        if (!order) return;
-
-        try {
-            await axios.put(`${API_URL}/api/orders/${order._id}/notes`, {
-                notes: notes
-            });
-
-            // Refresh order data
-            const { data } = await axios.get(`${API_URL}/api/orders/details/${orderId}`);
-            setOrder(data.order);
-            setEditingNotes(false);
-        } catch (err) {
-            console.error('Error updating notes:', err);
-            alert(err.response?.data?.message || 'Failed to update notes');
-        }
-    };
-
-    const handleStartEditingMeasurements = (index = null) => {
-        if (order.orderItems && order.orderItems.length > 0) {
-            setTempOrderItems(JSON.parse(JSON.stringify(order.orderItems)));
-            if (index !== null) {
-                setEditingItemIndex(index);
-                setExpandedItemIndex(index);
-            }
-        } else if (order.measurements) {
-            setTempLegacyMeasurements({ ...order.measurements });
-            setEditingMeasurements(true);
-        }
-        setActiveSection('measurements');
     };
 
     const handleSaveMeasurements = async (index = null) => {
