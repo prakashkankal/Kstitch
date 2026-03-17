@@ -315,6 +315,10 @@ router.post('/', async (req, res) => {
             }
         }
 
+        const calculatedPrice = isMultiItem
+            ? orderItems.reduce((sum, item) => sum + (item.totalPrice || 0), 0)
+            : price;
+            
         let orderData = {
             tailorId,
             customerId: finalCustomerId,
@@ -333,9 +337,7 @@ router.post('/', async (req, res) => {
             currentPaymentAmount: Number(currentPaymentAmount || 0),
             remainingAmount: remainingAmount !== undefined
                 ? Math.max(0, Number(remainingAmount))
-                : (isManual
-                    ? Math.max(0, Number((isMultiItem ? orderItems.reduce((sum, item) => sum + (item.totalPrice || 0), 0) : price) || 0) - Number(advancePayment || 0) - Number(discountAmount || 0))
-                    : 0),
+                : Math.max(0, Number(calculatedPrice || 0) - Number(advancePayment || 0) - Number(discountAmount || 0)),
             payLaterEnabled: isManual ? Boolean(payLaterEnabled) : false,
             payLaterAmount: Number(payLaterAmount || 0),
             payLaterDate: payLaterDate || undefined,
@@ -376,12 +378,17 @@ router.post('/', async (req, res) => {
         let invoice = null;
         let whatsappMessage = '';
         let whatsappLink = '';
+        let invoiceLink = '';
 
         try {
             invoice = await createInvoiceForOrder({ order });
             const tailor = await Tailor.findById(order.tailorId);
-            // Build text-only invoice message (no PDF/JPG link)
-            whatsappMessage = buildInvoiceMessage({ invoice, order, tailor, invoiceLink: '' });
+            
+            const baseUrl = process.env.API_URL || `${req.protocol}://${req.get('host')}`;
+            invoiceLink = `${baseUrl}/api/orders/${order._id}/invoice-jpg`;
+
+            // Build invoice message with link
+            whatsappMessage = buildInvoiceMessage({ invoice, order, tailor, invoiceLink });
             whatsappLink = order.customerPhone
                 ? `https://wa.me/${order.customerPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(whatsappMessage)}`
                 : '';
@@ -399,9 +406,9 @@ router.post('/', async (req, res) => {
                 advanceAmount: invoice.advanceAmount,
                 dueAmount: invoice.dueAmount,
                 paymentStatus: invoice.paymentStatus,
-                link: ''
+                link: invoiceLink
             } : null,
-            invoiceLink: '',
+            invoiceLink: invoiceLink,
             whatsappMessage,
             whatsappLink
         });
@@ -910,7 +917,7 @@ router.get('/:orderId/invoice', async (req, res) => {
         y += 30;
 
         // Payment Status Text
-        let paymentStatusText = 'Unpaid';
+        let paymentStatusText = (remainingAmount > 0 && order.status !== 'Delivered') ? 'Due Payment' : 'Unpaid';
         if (order.paymentStatus === 'paid' || remainingAmount === 0) {
             paymentStatusText = 'Paid in Full';
         } else if (order.paymentStatus === 'partial') {
@@ -923,6 +930,10 @@ router.get('/:orderId/invoice', async (req, res) => {
 
         doc.fontSize(10).font('Helvetica-Oblique').fillColor('#666666');
         doc.text(`Payment Status: ${paymentStatusText}`, 350, y, { align: 'right', width: 200 });
+        y += 15;
+        
+        doc.fillColor('#4472C4');
+        doc.text(`Order Status: ${order.status || 'Order Created'}`, 350, y, { align: 'right', width: 200 });
 
         // Paid Stamp if delivered
         doc.moveDown(4);
@@ -944,7 +955,7 @@ router.get('/:orderId/invoice', async (req, res) => {
             doc.text('TRACK YOUR ORDER ONLINE', { align: 'center', width: 500 });
             doc.font('Helvetica').fillColor('#333333');
             doc.text(`Sign up on KStitch using this phone number (${order.customerPhone}) to track live.`, { align: 'center', width: 500 });
-            doc.text('Visit: https://kstitch.vercel.app', { align: 'center', width: 500 });
+            doc.text('Visit: https://kstitch-teilor.vercel.app', { align: 'center', width: 500 });
         } else {
             doc.fontSize(8).text('If you have any questions about this invoice, please contact', 50, 720, { align: 'center' });
             doc.text(`${tailor?.shopName || 'Us'} at ${tailor?.phone || ''}`, 50, 735, { align: 'center' });

@@ -331,7 +331,7 @@ const RecentOrders = ({ tailorId }) => {
 
     const getInvoiceImageLink = (orderId) => `${API_URL}/api/orders/${orderId}/invoice-jpg`;
 
-    const isImageInvoiceStatus = (status) => ['Order Completed', 'Delivered', 'Completed'].includes(status);
+    const isImageInvoiceStatus = () => true;
 
     const buildTextInvoiceMessage = (order) => {
         return `Hello ${order.customerName},\n\n` +
@@ -502,9 +502,96 @@ const RecentOrders = ({ tailorId }) => {
             </div>
 
             {loading ? (
-                <div className="p-8 text-center text-slate-500">
-                    <div className="animate-pulse">Loading orders...</div>
-                </div>
+                <>
+                    {/* Desktop Skeleton: Grid of cards */}
+                    <div className="hidden md:grid md:p-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                            <div
+                                key={i}
+                                className="bg-white/60 border border-gray-200 shadow-sm rounded-2xl p-5 overflow-hidden"
+                                style={{ animationDelay: `${i * 80}ms` }}
+                            >
+                                {/* Header: Order ID + Status badge */}
+                                <div className="flex justify-between items-start mb-4">
+                                    <div className="space-y-1.5">
+                                        <div className="h-5 w-20 bg-slate-200 rounded-md skeleton-shimmer" />
+                                        <div className="h-3.5 w-14 bg-slate-100 rounded-md skeleton-shimmer" />
+                                    </div>
+                                    <div className="h-6 w-24 bg-slate-200 rounded-full skeleton-shimmer" />
+                                </div>
+
+                                {/* Customer + Next Action */}
+                                <div className="grid grid-cols-2 gap-4 mb-4">
+                                    <div className="space-y-1.5">
+                                        <div className="h-3 w-14 bg-slate-100 rounded skeleton-shimmer" />
+                                        <div className="h-4 w-20 bg-slate-200 rounded skeleton-shimmer" />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <div className="h-3 w-16 bg-slate-100 rounded skeleton-shimmer" />
+                                        <div className="h-4 w-20 bg-slate-200 rounded skeleton-shimmer" />
+                                    </div>
+                                </div>
+
+                                {/* Due Date */}
+                                <div className="pb-4 border-b border-gray-200 space-y-1.5 mb-4">
+                                    <div className="h-3 w-12 bg-slate-100 rounded skeleton-shimmer" />
+                                    <div className="h-4 w-28 bg-slate-200 rounded skeleton-shimmer" />
+                                </div>
+
+                                {/* Actions */}
+                                <div className="flex justify-end">
+                                    <div className="w-10 h-10 rounded-full bg-slate-100 skeleton-shimmer" />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Mobile Skeleton: Compact list rows */}
+                    <div className="md:hidden flex flex-col divide-y divide-gray-100 bg-white rounded-b-3xl">
+                        {Array.from({ length: 6 }).map((_, i) => (
+                            <div
+                                key={i}
+                                className="flex items-center justify-between p-3 min-h-[60px]"
+                                style={{ animationDelay: `${i * 60}ms` }}
+                            >
+                                {/* Left: Name + ID */}
+                                <div className="flex flex-col gap-1.5 flex-1 min-w-0 pr-3">
+                                    <div className="h-4 w-32 bg-slate-200 rounded skeleton-shimmer" />
+                                    <div className="h-3 w-16 bg-slate-100 rounded skeleton-shimmer" />
+                                </div>
+
+                                {/* Center: Status + Due date */}
+                                <div className="flex flex-col items-center gap-1.5 px-2 shrink-0">
+                                    <div className="h-4 w-20 bg-slate-200 rounded-full skeleton-shimmer" />
+                                    <div className="h-3 w-14 bg-slate-100 rounded skeleton-shimmer" />
+                                </div>
+
+                                {/* Right: Action buttons */}
+                                <div className="flex items-center gap-1.5 pl-2 shrink-0">
+                                    <div className="w-8 h-8 rounded-full bg-green-100 skeleton-shimmer" />
+                                    <div className="w-8 h-8 rounded-full bg-slate-100 skeleton-shimmer" />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <style>{`
+                        @keyframes shimmer {
+                            0% { background-position: -400px 0; }
+                            100% { background-position: 400px 0; }
+                        }
+                        .skeleton-shimmer {
+                            background: linear-gradient(
+                                90deg,
+                                #e2e8f0 25%,
+                                #f1f5f9 50%,
+                                #e2e8f0 75%
+                            );
+                            background-size: 800px 100%;
+                            animation: shimmer 1.4s ease-in-out infinite;
+                        }
+                    `}</style>
+                </>
             ) : orders.length === 0 ? (
                 <div className="p-8 text-center text-slate-500">
                     <div className="flex justify-center mb-4">

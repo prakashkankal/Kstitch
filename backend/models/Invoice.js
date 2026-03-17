@@ -83,7 +83,7 @@ const invoiceSchema = new mongoose.Schema({
     paymentStatus: {
         type: String,
         required: true,
-        enum: ['Advance Paid', 'Pending'],
+        enum: ['Advance Paid', 'Pending', 'Paid', 'Partial'],
         default: 'Pending'
     },
     note: {

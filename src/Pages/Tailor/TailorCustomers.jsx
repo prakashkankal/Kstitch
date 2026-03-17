@@ -202,9 +202,45 @@ const TailorCustomers = () => {
 
                 {/* Customers Grid */}
                 {loading ? (
-                    <div className="p-12 text-center">
-                        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#6b4423]"></div>
-                        <p className="mt-4 text-slate-600">Loading customers...</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                        {Array.from({ length: 6 }).map((_, i) => (
+                            <div
+                                key={i}
+                                className="bg-white border border-slate-200 rounded-xl md:rounded-2xl p-4 md:p-6 shadow-sm overflow-hidden"
+                                style={{ animationDelay: `${i * 80}ms` }}
+                            >
+                                <div className="flex items-start gap-3 md:gap-4">
+                                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-slate-200 skeleton-shimmer shrink-0" />
+
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex justify-between items-start mb-1 md:mb-2 gap-3">
+                                            <div className="min-w-0 flex-1">
+                                                <div className="h-5 w-32 bg-slate-200 rounded-md skeleton-shimmer mb-2" />
+                                                <div className="h-3 w-24 bg-slate-100 rounded-md skeleton-shimmer" />
+                                            </div>
+                                            <div className="w-9 h-9 rounded-lg bg-slate-100 skeleton-shimmer shrink-0" />
+                                        </div>
+
+                                        <div className="h-4 w-28 bg-slate-200 rounded skeleton-shimmer mb-3" />
+
+                                        <div className="grid grid-cols-3 gap-2 md:gap-3 mt-3 md:mt-4 pt-3 md:pt-4 border-t border-slate-100 md:border-slate-200">
+                                            <div>
+                                                <div className="h-3 w-10 bg-slate-100 rounded skeleton-shimmer mb-2" />
+                                                <div className="h-5 w-12 bg-slate-200 rounded skeleton-shimmer" />
+                                            </div>
+                                            <div>
+                                                <div className="h-3 w-10 bg-slate-100 rounded skeleton-shimmer mb-2" />
+                                                <div className="h-5 w-16 bg-slate-200 rounded skeleton-shimmer" />
+                                            </div>
+                                            <div>
+                                                <div className="h-3 w-12 bg-slate-100 rounded skeleton-shimmer mb-2" />
+                                                <div className="h-4 w-14 bg-slate-200 rounded skeleton-shimmer" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 ) : error ? (
                     <div className="p-12 text-center bg-white/60 rounded-2xl border border-white/50">
@@ -295,6 +331,27 @@ const TailorCustomers = () => {
                         )}
                     </div>
                 )}
+
+                <style>{`
+                    .skeleton-shimmer {
+                        position: relative;
+                        overflow: hidden;
+                    }
+
+                    .skeleton-shimmer::after {
+                        content: '';
+                        position: absolute;
+                        inset: 0;
+                        transform: translateX(-100%);
+                        background-image: linear-gradient(
+                            90deg,
+                            rgba(255, 255, 255, 0) 0,
+                            rgba(255, 255, 255, 0.5) 50%,
+                            rgba(255, 255, 255, 0) 100%
+                        );
+                        animation: shimmer 1.6s infinite;
+                    }
+                `}</style>
             </main>
         </div>
     )

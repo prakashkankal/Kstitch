@@ -221,9 +221,99 @@ const TailorProfile = () => {
     };
 
     if (!tailorData) {
+        const sidebarSkeletonTailor = {
+            _id: '',
+            name: 'Tailor',
+            shopName: 'Loading',
+            shopImage: ''
+        };
+
         return (
-            <div className="w-full min-h-screen flex items-center justify-center bg-[#f5f5f0]">
-                <div className="text-slate-600 text-lg">Loading...</div>
+            <div className="w-full min-h-screen flex bg-[#f5f5f0] text-slate-900 overflow-x-hidden">
+                <DashboardSidebar
+                    tailorData={sidebarSkeletonTailor}
+                    onLogout={handleLogout}
+                    onUpdateTailorData={handleUpdateTailorData}
+                />
+                <main className="flex-1 lg:ml-72 pt-14 lg:pt-0 p-0 dashboard-main-mobile min-w-0">
+                    <div className="bg-white shadow-sm mb-4 overflow-hidden">
+                        <div className="h-48 md:h-64 w-full bg-slate-200 skeleton-shimmer"></div>
+
+                        <div className="px-5 relative">
+                            <div className="flex flex-col md:flex-row items-start gap-4 -mt-16 md:-mt-20 mb-4">
+                                <div className="w-32 h-32 md:w-40 md:h-40 rounded-full border-4 border-white shadow-md bg-slate-200 skeleton-shimmer shrink-0 relative z-10"></div>
+
+                                <div className="flex-1 w-full pt-2 md:pt-20">
+                                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                                        <div className="space-y-3 w-full max-w-xl">
+                                            <div className="h-10 w-56 bg-slate-200 rounded-lg skeleton-shimmer" />
+                                            <div className="h-5 w-40 bg-slate-100 rounded skeleton-shimmer" />
+                                            <div className="h-4 w-48 bg-slate-100 rounded skeleton-shimmer" />
+                                        </div>
+                                        <div className="hidden lg:flex gap-3 shrink-0">
+                                            <div className="h-11 w-32 bg-slate-100 rounded-lg skeleton-shimmer" />
+                                            <div className="h-11 w-32 bg-slate-100 rounded-lg skeleton-shimmer" />
+                                            <div className="h-11 w-32 bg-slate-200 rounded-lg skeleton-shimmer" />
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-6 max-w-2xl space-y-2">
+                                        <div className="h-4 w-full bg-slate-100 rounded skeleton-shimmer" />
+                                        <div className="h-4 w-5/6 bg-slate-100 rounded skeleton-shimmer" />
+                                        <div className="h-4 w-2/3 bg-slate-100 rounded skeleton-shimmer" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="lg:hidden flex gap-3 mt-2 mb-2">
+                                <div className="px-4 py-2.5 w-12 bg-slate-100 rounded-lg skeleton-shimmer" />
+                                <div className="flex-1 py-2.5 bg-slate-100 rounded-lg skeleton-shimmer" />
+                                <div className="flex-1 py-2.5 bg-slate-200 rounded-lg skeleton-shimmer" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="lg:hidden -mx-4 pb-32 border-t border-slate-100 bg-white">
+                        <div className="grid grid-cols-3 gap-0.5">
+                            {Array.from({ length: 6 }).map((_, i) => (
+                                <div key={i} className="aspect-square bg-slate-200 skeleton-shimmer" />
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="hidden lg:block px-2 lg:px-0 pb-24">
+                        <div className="flex justify-between items-center mb-4 px-4 lg:px-0">
+                            <div className="h-6 w-24 bg-slate-200 rounded skeleton-shimmer" />
+                            <div className="h-4 w-20 bg-slate-100 rounded skeleton-shimmer" />
+                        </div>
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-2 lg:px-0">
+                            {Array.from({ length: 8 }).map((_, i) => (
+                                <div key={i} className="aspect-square bg-slate-200 rounded-lg skeleton-shimmer border border-slate-200" />
+                            ))}
+                        </div>
+                    </div>
+                </main>
+
+                <style>{`
+                    .skeleton-shimmer {
+                        position: relative;
+                        overflow: hidden;
+                    }
+
+                    .skeleton-shimmer::after {
+                        content: '';
+                        position: absolute;
+                        inset: 0;
+                        transform: translateX(-100%);
+                        background-image: linear-gradient(
+                            90deg,
+                            rgba(255, 255, 255, 0) 0,
+                            rgba(255, 255, 255, 0.5) 50%,
+                            rgba(255, 255, 255, 0) 100%
+                        );
+                        animation: shimmer 1.6s infinite;
+                    }
+                `}</style>
             </div>
         );
     }

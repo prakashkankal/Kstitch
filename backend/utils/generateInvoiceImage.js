@@ -11,7 +11,7 @@ export const generateInvoiceImage = async (order, tailor) => {
         : [{ garmentType: order.orderType || 'Custom Order', quantity: 1, totalPrice: order.price }];
 
     const itemsHeight = items.length * 110;
-    const height = 650 + itemsHeight + (order.isGuest ? 80 : 0);
+    const height = 680 + itemsHeight + (order.isGuest ? 80 : 0);
 
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
@@ -185,7 +185,7 @@ export const generateInvoiceImage = async (order, tailor) => {
     const paidSoFar = Math.max(0, finalAmount - remainingAmount);
 
     // Determine payment status
-    let paymentStatusText = 'Unpaid';
+    let paymentStatusText = (remainingAmount > 0 && order.status !== 'Delivered') ? 'Due Payment' : 'Unpaid';
     if (order.paymentStatus === 'paid' || remainingAmount === 0) {
         paymentStatusText = 'Paid in Full';
     } else if (order.paymentStatus === 'partial') {
@@ -197,9 +197,9 @@ export const generateInvoiceImage = async (order, tailor) => {
     }
 
     // Dynamic height based on rows needed
-    // Rows: Total Amount, Discount, Advance Paid, Total Amount Paid, Remaining Amount, Payment Status
+    // Rows: Total Amount, Discount, Advance Paid, Total Amount Paid, Remaining Amount, Payment Status, Order Status
     // Plus 1 if currentPayment > 0
-    const rowCount = 6 + (currentPayment > 0 ? 1 : 0);
+    const rowCount = 7 + (currentPayment > 0 ? 1 : 0);
     const breakupHeight = 60 + (rowCount * 25);
 
     ctx.strokeStyle = '#dddddd';
@@ -284,6 +284,18 @@ export const generateInvoiceImage = async (order, tailor) => {
     ctx.fillStyle = remainingAmount === 0 ? '#16A34A' : (paymentStatusText === 'Payment Scheduled' ? '#F59E0B' : '#DC2626');
     ctx.font = 'bold 12px Arial';
     ctx.fillText(paymentStatusText, width - padding - 20, rowY);
+    rowY += 25;
+
+    // Order Status
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#666666';
+    ctx.font = '12px Arial';
+    ctx.fillText('Order Status:', padding + 20, rowY);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0066CC'; // Blue color for status
+    ctx.font = 'bold 12px Arial';
+    ctx.fillText(order.status || 'Order Created', width - padding - 20, rowY);
 
     currentY += breakupHeight;
 
@@ -311,7 +323,7 @@ export const generateInvoiceImage = async (order, tailor) => {
         ctx.fillText('Track your order live! Sign up on KStitch', width / 2, currentY + 25);
         ctx.fillStyle = '#666666';
         ctx.font = '12px Arial';
-        ctx.fillText(`Use mobile: ${order.customerPhone} | Visit: https://kstitch.vercel.app`, width / 2, currentY + 45);
+        ctx.fillText(`Use mobile: ${order.customerPhone} | Visit: https://kstitch-teilor.vercel.app`, width / 2, currentY + 45);
     }
 
     // Signature Area

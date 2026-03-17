@@ -231,7 +231,7 @@ const TailorOrders = () => {
 
     const getInvoiceImageLink = (orderId) => `${API_URL}/api/orders/${orderId}/invoice-jpg`;
 
-    const isImageInvoiceStatus = (status) => ['Order Completed', 'Delivered', 'Completed'].includes(status);
+    const isImageInvoiceStatus = () => true;
 
     const buildTextInvoiceMessage = (order) => {
         return `Hello ${order.customerName},\n\n` +
@@ -458,46 +458,91 @@ const TailorOrders = () => {
                     </div>
                 </div>
 
-                {/* Orders Section Title */}
-                <h2 className="text-xl md:text-xl font-bold text-slate-800 mb-3 px-1 leading-none">Orders</h2>
-
-                {/* Orders Display */}
-                {/* Orders Display */}
-                <div className="bg-white border border-slate-200 rounded-2xl md:overflow-hidden min-h-[300px] shadow-sm">
-                    <div className="hidden md:block p-6 border-b border-white/50">
-                        <h2 className="text-xl font-bold text-slate-800">
-                            {selectedStatus === 'All' ? 'All Orders' : `${selectedStatus} Orders`}
-                        </h2>
-                    </div>
-
+                <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
                     {loading ? (
-                        <div className="p-12 text-center">
-                            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#6b4423]"></div>
-                            <p className="mt-4 text-slate-600">Loading orders...</p>
-                        </div>
+                        <>
+                            <div className="hidden md:grid md:p-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                    <div
+                                        key={i}
+                                        className="bg-white/60 border border-gray-200 shadow-sm rounded-2xl p-5 overflow-hidden"
+                                        style={{ animationDelay: `${i * 80}ms` }}
+                                    >
+                                        <div className="flex justify-between items-start mb-4">
+                                            <div className="space-y-1.5">
+                                                <div className="h-5 w-20 bg-slate-200 rounded-md skeleton-shimmer" />
+                                                <div className="h-3.5 w-14 bg-slate-100 rounded-md skeleton-shimmer" />
+                                            </div>
+                                            <div className="h-6 w-24 bg-slate-200 rounded-full skeleton-shimmer" />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4 mb-4">
+                                            <div className="space-y-1.5">
+                                                <div className="h-3 w-14 bg-slate-100 rounded skeleton-shimmer" />
+                                                <div className="h-4 w-20 bg-slate-200 rounded skeleton-shimmer" />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <div className="h-3 w-16 bg-slate-100 rounded skeleton-shimmer" />
+                                                <div className="h-4 w-20 bg-slate-200 rounded skeleton-shimmer" />
+                                            </div>
+                                        </div>
+                                        <div className="pb-4 border-b border-gray-200 space-y-1.5 mb-4">
+                                            <div className="h-3 w-12 bg-slate-100 rounded skeleton-shimmer" />
+                                            <div className="h-4 w-28 bg-slate-200 rounded skeleton-shimmer" />
+                                        </div>
+                                        <div className="flex justify-end">
+                                            <div className="w-10 h-10 rounded-full bg-slate-100 skeleton-shimmer" />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="md:hidden flex flex-col divide-y divide-gray-100 bg-white">
+                                {Array.from({ length: 6 }).map((_, i) => (
+                                    <div
+                                        key={i}
+                                        className="flex items-center justify-between p-3 min-h-[60px]"
+                                        style={{ animationDelay: `${i * 60}ms` }}
+                                    >
+                                        <div className="flex flex-col gap-1.5 flex-1 min-w-0 pr-3">
+                                            <div className="h-4 w-32 bg-slate-200 rounded skeleton-shimmer" />
+                                            <div className="h-3 w-16 bg-slate-100 rounded skeleton-shimmer" />
+                                        </div>
+                                        <div className="flex flex-col items-center gap-1.5 px-2 shrink-0">
+                                            <div className="h-4 w-20 bg-slate-200 rounded-full skeleton-shimmer" />
+                                            <div className="h-3 w-14 bg-slate-100 rounded skeleton-shimmer" />
+                                        </div>
+                                        <div className="flex items-center gap-1.5 pl-2 shrink-0">
+                                            <div className="w-8 h-8 rounded-full bg-green-100 skeleton-shimmer" />
+                                            <div className="w-8 h-8 rounded-full bg-slate-100 skeleton-shimmer" />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
                     ) : error ? (
-                        <div className="p-12 text-center">
+                        <div className="p-8 text-center">
                             <div className="text-red-600 text-lg mb-2 flex items-center justify-center gap-2">
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
                                 Error
                             </div>
                             <p className="text-slate-600">{error}</p>
                         </div>
                     ) : filteredOrders.length === 0 ? (
-                        <div className="p-12 text-center">
+                        <div className="p-8 text-center text-slate-500">
                             <div className="flex justify-center mb-4">
-                                <svg className="w-16 h-16 text-slate-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                                <svg className="w-16 h-16 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                                </svg>
                             </div>
-                            <p className="text-slate-800 font-bold text-lg">No orders yet</p>
-                            <p className="text-slate-500 text-sm">
-                                {selectedStatus === 'All'
-                                    ? `No orders found for ${(DATE_RANGE_OPTIONS.find((opt) => opt.value === selectedDateRange)?.label || 'selected range').toLowerCase()}.`
-                                    : `No ${selectedStatus.toLowerCase()} orders found for ${(DATE_RANGE_OPTIONS.find((opt) => opt.value === selectedDateRange)?.label || 'selected range').toLowerCase()}.`}
+                            <p className="text-lg font-medium">
+                                {selectedStatus === 'All' ? 'No orders found' : `No ${selectedStatus.toLowerCase()} orders found`}
                             </p>
+                            <p className="text-sm mt-2">Try a different status or time filter.</p>
                         </div>
                     ) : (
                         <>
-                            {/* Mobile View: Compact List Layout (Dashboard Style) */}
                             <div className="md:hidden flex flex-col divide-y divide-gray-100 bg-white">
                                 {filteredOrders.map((order) => {
                                     // Inline due date logic for simplicity
@@ -705,6 +750,27 @@ const TailorOrders = () => {
                     )}
                 </div>
 
+                <style>{`
+                    .skeleton-shimmer {
+                        position: relative;
+                        overflow: hidden;
+                    }
+
+                    .skeleton-shimmer::after {
+                        content: '';
+                        position: absolute;
+                        inset: 0;
+                        transform: translateX(-100%);
+                        background-image: linear-gradient(
+                            90deg,
+                            rgba(255, 255, 255, 0) 0,
+                            rgba(255, 255, 255, 0.5) 50%,
+                            rgba(255, 255, 255, 0) 100%
+                        );
+                        animation: shimmer 1.6s infinite;
+                    }
+                `}</style>
+
                 {showReadOnlySummary && (
                     <div className="fixed inset-0 z-[70] bg-slate-950/45 backdrop-blur-sm p-4 md:p-8">
                         <div className="mx-auto mt-2 md:mt-8 w-full max-w-3xl rounded-3xl border border-slate-200 bg-[#fdf8f2] shadow-2xl overflow-hidden">
@@ -735,9 +801,43 @@ const TailorOrders = () => {
 
                             <div className="p-5 md:p-7 max-h-[70vh] overflow-y-auto">
                                 {readOnlySummaryLoading ? (
-                                    <div className="py-12 text-center">
-                                        <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-[#6b4423]"></div>
-                                        <p className="text-sm text-slate-600 mt-4">Loading order summary...</p>
+                                    <div className="space-y-4 py-2">
+                                        {/* Summary section skeleton */}
+                                        <div className="rounded-2xl border border-[#ead8c4] bg-white p-4 md:p-5">
+                                            <div className="h-3 w-28 rounded skeleton-shimmer mb-4" />
+                                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                                {Array.from({ length: 6 }).map((_, i) => (
+                                                    <div key={i} className="space-y-1.5">
+                                                        <div className="h-3 w-16 rounded skeleton-shimmer" />
+                                                        <div className="h-4 w-24 rounded skeleton-shimmer" />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        {/* Customer section skeleton */}
+                                        <div className="rounded-2xl border border-[#ead8c4] bg-white p-4 md:p-5">
+                                            <div className="h-3 w-28 rounded skeleton-shimmer mb-4" />
+                                            <div className="grid grid-cols-2 gap-4">
+                                                {Array.from({ length: 4 }).map((_, i) => (
+                                                    <div key={i} className="space-y-1.5">
+                                                        <div className="h-3 w-12 rounded skeleton-shimmer" />
+                                                        <div className="h-4 w-28 rounded skeleton-shimmer" />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        {/* Payment section skeleton */}
+                                        <div className="rounded-2xl border border-[#ead8c4] bg-white p-4 md:p-5">
+                                            <div className="h-3 w-28 rounded skeleton-shimmer mb-4" />
+                                            <div className="grid grid-cols-2 gap-3">
+                                                {Array.from({ length: 4 }).map((_, i) => (
+                                                    <div key={i} className="flex justify-between">
+                                                        <div className="h-4 w-20 rounded skeleton-shimmer" />
+                                                        <div className="h-4 w-16 rounded skeleton-shimmer" />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
                                     </div>
                                 ) : readOnlySummaryError ? (
                                     <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700 text-sm">

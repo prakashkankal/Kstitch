@@ -19,20 +19,27 @@ export const buildInvoiceMessage = ({ invoice, order, tailor, invoiceLink }) => 
 
     const totalAmount = Number(invoice.totalAmount || 0).toFixed(2);
     const advanceAmount = Number(invoice.advanceAmount || 0).toFixed(2);
+    const discountAmount = Number(invoice.discount || 0).toFixed(2);
     const balanceDue = Number(invoice.dueAmount || 0).toFixed(2);
 
     let messageBody = `Dear ${invoice.customerName},\n\n` +
         `Thank you for choosing our tailoring services. Your order has been successfully created and the details are as follows:\n\n` +
         `Order ID: ${order._id.toString().slice(-6).toUpperCase()}\n` +
+        `Order Status: ${order.status || 'Order Created'}\n` +
         `Due Date: ${dueDate}\n\n` +
         `Payment Summary:\n` +
         `Total Amount: ₹${totalAmount}\n` +
+        (Number(discountAmount) > 0 ? `Discount: ₹${discountAmount}\n` : '') +
         `Advance Paid: ₹${advanceAmount}\n` +
         `Balance Due: ₹${balanceDue}\n\n` +
         `Kindly ensure the remaining balance is paid on or before the delivery date. If you have any questions regarding your order, feel free to contact us using the details below.\n\n`;
 
     if (order.isGuest) {
-        messageBody += `*Track your order:* Sign up on KStitch using your mobile number (${order.customerPhone}) to track your order live!\nVisit: https://kstitch.vercel.app\n\n`;
+        messageBody += `*Track your order:* Sign up on KStitch using your mobile number (${order.customerPhone}) to track your order live!\nVisit: https://kstitch-teilor.vercel.app\n\n`;
+    }
+
+    if (invoiceLink) {
+        messageBody += `*View Invoice:* ${invoiceLink}\n\n`;
     }
 
     messageBody += `Thank you for your trust and support.\n\n` +
@@ -51,7 +58,8 @@ export const createInvoiceForOrder = async ({ order }) => {
     const invoiceNumber = await getNextInvoiceNumber();
     const totalAmount = Number(order.price || 0);
     const advanceAmount = Number(order.advancePayment || 0);
-    const dueAmount = Math.max(totalAmount - advanceAmount, 0);
+    const discountAmount = Number(order.discountAmount ?? order.discount ?? 0);
+    const dueAmount = Math.max(totalAmount - advanceAmount - discountAmount, 0);
 
     const items = (order.orderItems && order.orderItems.length > 0)
         ? order.orderItems.map((item) => ({
@@ -79,9 +87,10 @@ export const createInvoiceForOrder = async ({ order }) => {
         items,
         totalAmount,
         advanceAmount,
+        discount: discountAmount,
         dueAmount,
         dueDate: order.dueDate,
-        paymentStatus: advanceAmount > 0 ? 'Advance Paid' : 'Pending',
+        paymentStatus: dueAmount === 0 ? 'Paid' : (advanceAmount > 0 ? 'Partial' : 'Pending'),
         note: order.notes || ''
     });
 

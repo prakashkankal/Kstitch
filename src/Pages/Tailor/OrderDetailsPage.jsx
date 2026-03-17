@@ -746,20 +746,97 @@ const OrderDetailsPage = () => {
 
     if (loading) {
         return (
-            <div className="flex h-screen">
+            <div className="flex min-h-screen bg-[#f5f5f0] text-slate-900 overflow-x-hidden">
                 <DashboardSidebar
                     tailorData={tailorData}
                     onLogout={handleLogout}
                     onUpdateTailorData={handleUpdateTailorData}
                 />
-                <div className="flex-1 lg:ml-72 p-8 bg-linear-to-br from-indigo-50 via-purple-50 to-pink-50">
-                    <div className="max-w-6xl mx-auto">
-                        <div className="bg-white/60 backdrop-blur-xl border border-white/60 rounded-3xl shadow-lg p-8">
-                            <div className="animate-pulse text-center text-slate-500">
-                                Loading order details...
+                <div className="flex-1 lg:ml-72 p-3 pb-24 md:p-6 lg:p-8">
+                    <div className="max-w-6xl mx-auto space-y-6">
+                        <div className="bg-white border border-slate-200 rounded-3xl shadow-sm p-5 md:p-7 overflow-hidden">
+                            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
+                                <div className="space-y-3 flex-1">
+                                    <div className="h-8 w-48 bg-slate-200 rounded-lg skeleton-shimmer" />
+                                    <div className="h-4 w-32 bg-slate-100 rounded skeleton-shimmer" />
+                                </div>
+                                <div className="h-10 w-32 bg-slate-200 rounded-full skeleton-shimmer" />
+                            </div>
+
+                            <div className="grid grid-cols-1 xl:grid-cols-[1.4fr_0.9fr] gap-6">
+                                <div className="space-y-6">
+                                    <div className="rounded-2xl border border-slate-200 p-5">
+                                        <div className="h-5 w-36 bg-slate-200 rounded-md skeleton-shimmer mb-4" />
+                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                            {Array.from({ length: 4 }).map((_, i) => (
+                                                <div key={i} className="space-y-2">
+                                                    <div className="h-3 w-16 bg-slate-100 rounded skeleton-shimmer" />
+                                                    <div className="h-5 w-20 bg-slate-200 rounded skeleton-shimmer" />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="rounded-2xl border border-slate-200 p-5">
+                                        <div className="h-5 w-40 bg-slate-200 rounded-md skeleton-shimmer mb-4" />
+                                        <div className="space-y-3">
+                                            {Array.from({ length: 3 }).map((_, i) => (
+                                                <div key={i} className="grid grid-cols-2 gap-4">
+                                                    <div className="space-y-2">
+                                                        <div className="h-3 w-20 bg-slate-100 rounded skeleton-shimmer" />
+                                                        <div className="h-4 w-28 bg-slate-200 rounded skeleton-shimmer" />
+                                                    </div>
+                                                    <div className="space-y-2">
+                                                        <div className="h-3 w-16 bg-slate-100 rounded skeleton-shimmer" />
+                                                        <div className="h-4 w-24 bg-slate-200 rounded skeleton-shimmer" />
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-6">
+                                    <div className="rounded-2xl border border-slate-200 p-5">
+                                        <div className="h-5 w-32 bg-slate-200 rounded-md skeleton-shimmer mb-4" />
+                                        <div className="space-y-3">
+                                            {Array.from({ length: 4 }).map((_, i) => (
+                                                <div key={i} className="flex items-center justify-between">
+                                                    <div className="h-3 w-20 bg-slate-100 rounded skeleton-shimmer" />
+                                                    <div className="h-4 w-16 bg-slate-200 rounded skeleton-shimmer" />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="rounded-2xl border border-slate-200 p-5">
+                                        <div className="h-10 w-full bg-slate-200 rounded-xl skeleton-shimmer mb-3" />
+                                        <div className="h-10 w-full bg-slate-100 rounded-xl skeleton-shimmer" />
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
+                    <style>{`
+                        .skeleton-shimmer {
+                            position: relative;
+                            overflow: hidden;
+                        }
+
+                        .skeleton-shimmer::after {
+                            content: '';
+                            position: absolute;
+                            inset: 0;
+                            transform: translateX(-100%);
+                            background-image: linear-gradient(
+                                90deg,
+                                rgba(255, 255, 255, 0) 0,
+                                rgba(255, 255, 255, 0.5) 50%,
+                                rgba(255, 255, 255, 0) 100%
+                            );
+                            animation: shimmer 1.6s infinite;
+                        }
+                    `}</style>
                 </div>
             </div>
         );

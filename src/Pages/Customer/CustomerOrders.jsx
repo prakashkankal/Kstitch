@@ -153,9 +153,40 @@ const CustomerOrders = () => {
                 </header>
 
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-12">
-                        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#8B7355]"></div>
-                        <p className="mt-4 text-slate-500 text-sm">Loading your orders...</p>
+                    <div className="space-y-4">
+                        {Array.from({ length: 4 }).map((_, i) => (
+                            <div
+                                key={i}
+                                className="w-full bg-white rounded-2xl p-5 shadow-sm border border-gray-100 overflow-hidden"
+                                style={{ animationDelay: `${i * 80}ms` }}
+                            >
+                                <div className="flex justify-between items-start mb-3 gap-3">
+                                    <div className="flex-1 min-w-0">
+                                        <div className="h-5 w-40 max-w-full bg-slate-200 rounded-md skeleton-shimmer" />
+                                        <div className="h-3 w-24 bg-slate-100 rounded-md skeleton-shimmer mt-2" />
+                                    </div>
+                                    <div className="h-6 w-24 bg-slate-200 rounded-full skeleton-shimmer shrink-0" />
+                                </div>
+
+                                <div className="border-t border-dashed border-gray-200 my-3"></div>
+
+                                <div className="flex justify-between items-center text-sm gap-4">
+                                    <div className="flex-1">
+                                        <div className="h-3 w-20 bg-slate-100 rounded skeleton-shimmer mb-2" />
+                                        <div className="h-6 w-28 bg-slate-200 rounded skeleton-shimmer" />
+                                    </div>
+                                    <div className="flex-1 flex flex-col items-end">
+                                        <div className="h-3 w-12 bg-slate-100 rounded skeleton-shimmer mb-2" />
+                                        <div className="h-4 w-20 bg-slate-200 rounded skeleton-shimmer" />
+                                    </div>
+                                </div>
+
+                                <div className="mt-4 pt-3 border-t border-gray-100 flex justify-between items-center gap-3">
+                                    <div className="h-3 w-24 bg-slate-100 rounded skeleton-shimmer" />
+                                    <div className="h-4 w-20 bg-slate-200 rounded skeleton-shimmer" />
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 ) : error ? (
                     <div className="p-6 bg-red-50 text-red-600 rounded-xl text-center">
@@ -346,6 +377,27 @@ const CustomerOrders = () => {
                     )}
                 </div>
             )}
+
+            <style>{`
+                .skeleton-shimmer {
+                    position: relative;
+                    overflow: hidden;
+                }
+
+                .skeleton-shimmer::after {
+                    content: '';
+                    position: absolute;
+                    inset: 0;
+                    transform: translateX(-100%);
+                    background-image: linear-gradient(
+                        90deg,
+                        rgba(255, 255, 255, 0) 0,
+                        rgba(255, 255, 255, 0.5) 50%,
+                        rgba(255, 255, 255, 0) 100%
+                    );
+                    animation: shimmer 1.6s infinite;
+                }
+            `}</style>
         </div>
     );
 };
