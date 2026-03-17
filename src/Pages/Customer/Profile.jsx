@@ -35,11 +35,45 @@ const Profile = () => {
     });
 
     useEffect(() => {
-        // Get user info from localStorage
+        const fetchProfile = async (token) => {
+            try {
+                const response = await fetch(`${API_URL}/api/users/profile`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                if (response.ok) {
+                    const latestData = await response.json();
+                    // Merge token from old userInfo with new data
+                    const userInfo = JSON.parse(localStorage.getItem('userInfo'));
+                    const mergedData = { ...latestData, token: userInfo.token };
+                    
+                    localStorage.setItem('userInfo', JSON.stringify(mergedData));
+                    setUser(mergedData);
+                    setFormData({
+                        name: mergedData.name || '',
+                        email: mergedData.email || '',
+                        phone: mergedData.phone || '',
+                        bio: mergedData.bio || '',
+                        dateOfBirth: mergedData.dateOfBirth || '',
+                        gender: mergedData.gender || '',
+                        city: mergedData.city || '',
+                        country: mergedData.country || '',
+                        alternatePhone: mergedData.alternatePhone || ''
+                    });
+                    setProfilePhoto(mergedData.profilePhoto || null);
+                }
+            } catch (error) {
+                console.error('Error fetching profile:', error);
+            }
+        };
+
         const userInfo = localStorage.getItem('userInfo');
         if (userInfo) {
             const userData = JSON.parse(userInfo);
             setUser(userData);
+            
+            // Set initial form data from localStorage
             setFormData({
                 name: userData.name || '',
                 email: userData.email || '',
@@ -52,8 +86,10 @@ const Profile = () => {
                 alternatePhone: userData.alternatePhone || ''
             });
             setProfilePhoto(userData.profilePhoto || null);
+
+            // Fetch fresh data from server
+            fetchProfile(userData.token);
         } else {
-            // Redirect to login if not authenticated
             navigate('/login');
         }
     }, [navigate]);

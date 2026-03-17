@@ -25,7 +25,9 @@ const userSchema = mongoose.Schema({
     },
     phone: {
         type: String,
-        required: false
+        required: false,
+        unique: true,
+        sparse: true
     },
     profilePhoto: {
         type: String,  // Store base64 encoded image

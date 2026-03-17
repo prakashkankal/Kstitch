@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import TailorShowcase from '../components/Customer/TailorShowcase';
 import SecondaryHero from '../components/Customer/SecondaryHero';
@@ -37,7 +37,11 @@ const Homepage = () => {
       if (currentSearchParams.lng) queryStr += `&lng=${currentSearchParams.lng}`;
       if (currentSearchParams.radius) queryStr += `&radius=${currentSearchParams.radius}`;
 
-      const response = await axios.get(`${API_URL}/api/tailors?${queryStr}`);
+      // Promise.all to synchronize API call + minimum 800ms delay
+      const [response] = await Promise.all([
+        axios.get(`${API_URL}/api/tailors?${queryStr}`),
+        new Promise(resolve => setTimeout(resolve, 800))
+      ]);
 
       const newTailors = response.data.tailors || [];
 
@@ -51,10 +55,13 @@ const Homepage = () => {
       setSkip(skipValue + newTailors.length);
     } catch (error) {
       console.error('Error fetching tailors:', error);
+      // Reset tailors if it's not an append to show error/empty state correctly
+      if (!append) setTailors([]);
     } finally {
       setLoading(false);
     }
   };
+
 
   // Initial fetch
   useEffect(() => {
@@ -106,23 +113,22 @@ const Homepage = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Infinite scroll detection
-  useEffect(() => {
-    const handleInfiniteScroll = () => {
-      if (loading || !hasMore) return;
-
-      const scrollTop = window.scrollY;
-      const windowHeight = window.innerHeight;
-      const docHeight = document.documentElement.scrollHeight;
-
-      if (scrollTop + windowHeight >= docHeight * 0.8) {
+  // Infinite scroll detection using IntersectionObserver
+  const observer = useRef();
+  const lastCardRef = useCallback(node => {
+    if (loading) return;
+    if (observer.current) observer.current.disconnect();
+    
+    observer.current = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && hasMore) {
         fetchTailors(skip, true);
       }
-    };
-
-    window.addEventListener('scroll', handleInfiniteScroll);
-    return () => window.removeEventListener('scroll', handleInfiniteScroll);
-  }, [loading, hasMore, skip, searchParams]); // Add searchParams dependency
+    }, {
+      rootMargin: '200px', // Start loading 200px before the card is visible for smoother experience
+    });
+    
+    if (node) observer.current.observe(node);
+  }, [loading, hasMore, skip]);
 
   return (
     <div className="w-full min-h-screen bg-[#faf8f5]">
@@ -137,7 +143,12 @@ const Homepage = () => {
 
       {/* Main Content */}
       <div className="relative bg-[#faf8f5] pt-16">
-        <TailorShowcase tailors={tailors} loading={loading} hasMore={hasMore} />
+        <TailorShowcase 
+          tailors={tailors} 
+          loading={loading} 
+          hasMore={hasMore} 
+          lastCardRef={lastCardRef} 
+        />
         <SecondaryHero />
         <ManagementTools />
         <Footer />

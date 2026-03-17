@@ -70,7 +70,11 @@ const TailorDetailPage = () => {
         const fetchTailor = async () => {
             try {
                 setLoading(true);
-                const response = await fetch(`${API_URL}/api/tailors/${id}`);
+                // Synchronize API call with a minimum 1.2s delay for a premium feel
+                const [response] = await Promise.all([
+                    fetch(`${API_URL}/api/tailors/${id}`),
+                    new Promise(resolve => setTimeout(resolve, 1200))
+                ]);
 
                 if (!response.ok) {
                     throw new Error('Tailor not found');
@@ -192,9 +196,9 @@ const TailorDetailPage = () => {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${user.token}` // Assuming token might be needed, though simplistic auth usually relies on backend session or checking user ID in body/params if no token. Let's send user ID in body just in case if pure REST isn't fully set up, or standard headers. Given "userInfo" structure usually has tokens.
+                    'Authorization': `Bearer ${user.token}`
                 },
-                body: JSON.stringify({ userId: user._id }) // Passing userId for backend verification if needed
+                body: JSON.stringify({ userId: user._id })
             });
 
             if (!response.ok) {
@@ -202,17 +206,12 @@ const TailorDetailPage = () => {
                 throw new Error(data.message || 'Failed to delete review');
             }
 
-            // Update state
             setTailor(prev => ({
                 ...prev,
                 reviews: prev.reviews.filter(r => r._id !== reviewId),
                 totalReviews: Math.max(0, (prev.totalReviews || 1) - 1)
-                // Note: Recalculating average rating accurately requires re-fetching or complex math removing the specific weight. 
-                // For simplicity/safety, we will just re-fetch the tailor details silently or accept a slight drift until refresh.
-                // Or better:
             }));
 
-            // Re-fetch to ensure rating calculations are perfect
             const refetchResponse = await fetch(`${API_URL}/api/tailors/${id}`);
             if (refetchResponse.ok) {
                 const updatedData = await refetchResponse.json();
@@ -228,19 +227,16 @@ const TailorDetailPage = () => {
     const handleSubmitReview = async () => {
         const user = getAuthenticatedUser();
 
-        // 1. Auth check
         if (!user) {
             setShowLoginModal(true);
             return;
         }
 
-        // 2. Role validation
         if (user.role !== 'customer') {
             alert('Only customers can submit reviews.');
             return;
         }
 
-        // 3. Form validation
         if (ratingInput === 0) {
             alert('Please select a rating');
             return;
@@ -269,7 +265,7 @@ const TailorDetailPage = () => {
                     customerName: user.name,
                     rating: ratingInput,
                     comment: reviewText,
-                    userId: user._id // Ensure ownership check on backend
+                    userId: user._id
                 }),
             });
 
@@ -279,24 +275,10 @@ const TailorDetailPage = () => {
                 throw new Error(data.message || `Failed to ${editingReviewId ? 'update' : 'submit'} review`);
             }
 
-            // Re-fetch tailor data to get updated averages and lists cleanly
             const refetchResponse = await fetch(`${API_URL}/api/tailors/${id}`);
             if (refetchResponse.ok) {
                 const updatedData = await refetchResponse.json();
                 setTailor(updatedData);
-            } else {
-                // Fallback optimistic update if fetch fails
-                setTailor(prev => {
-                    const updatedReviews = editingReviewId
-                        ? prev.reviews.map(r => r._id === editingReviewId ? data : r)
-                        : [data, ...(prev.reviews || [])];
-
-                    return {
-                        ...prev,
-                        reviews: updatedReviews,
-                        totalReviews: editingReviewId ? prev.totalReviews : (prev.totalReviews || 0) + 1
-                    };
-                });
             }
 
             setRatingInput(0);
@@ -310,16 +292,78 @@ const TailorDetailPage = () => {
         }
     };
 
+    // ... scroll behavior and other effects ...
+
     if (loading) {
         return (
-            <div className="min-h-screen bg-[#faf8f5] flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#6b4423] mx-auto"></div>
-                    <p className="mt-4 text-slate-600">Loading tailor details...</p>
+            <div className="min-h-screen bg-white">
+                {/* Skeleton Header Area */}
+                <div className="relative">
+                    {/* Banner Skeleton */}
+                    <div className="w-full h-48 md:h-[350px] skeleton bg-slate-200 md:rounded-b-xl"></div>
+                    
+                    {/* Profile Picture Skeleton */}
+                    <div className="max-w-7xl mx-auto px-4 md:px-8 absolute w-full -bottom-16 md:-bottom-12 flex items-end">
+                        <div className="w-32 h-32 md:w-44 md:h-44 rounded-full border-4 border-white shadow-lg skeleton bg-slate-200"></div>
+                    </div>
+                </div>
+
+                {/* Info Section Skeleton */}
+                <div className="mt-20 md:mt-16 px-4 md:px-8 max-w-7xl mx-auto mb-12">
+                    <div className="skeleton h-10 w-2/3 md:w-1/3 mb-4 rounded-lg"></div>
+                    <div className="flex gap-4 mb-8">
+                        <div className="skeleton h-6 w-32 rounded-full"></div>
+                        <div className="skeleton h-6 w-48 rounded-full"></div>
+                    </div>
+                    <div className="flex gap-3">
+                        <div className="skeleton h-12 w-32 rounded-lg"></div>
+                        <div className="skeleton h-12 w-12 rounded-lg"></div>
+                        <div className="skeleton h-12 w-12 rounded-lg"></div>
+                    </div>
+                </div>
+
+                {/* Content Area Skeleton */}
+                <div className="max-w-7xl mx-auto px-4 md:px-8 space-y-12 pb-12">
+                    {/* About Section */}
+                    <div className="bg-white rounded-2xl border border-slate-100 p-6 md:p-8 space-y-6 shadow-sm">
+                        <div className="space-y-4">
+                            <div className="skeleton h-8 w-40 rounded-md"></div>
+                            <div className="skeleton h-4 w-full rounded-md"></div>
+                            <div className="skeleton h-4 w-full rounded-md"></div>
+                            <div className="skeleton h-4 w-3/4 rounded-md"></div>
+                        </div>
+                        {/* Highlights Tags Skeleton */}
+                        <div className="flex flex-wrap gap-3">
+                            {[1, 2, 3, 4].map(i => (
+                                <div key={i} className="skeleton h-10 w-40 rounded-full"></div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Services Tags Skeleton */}
+                    <div>
+                        <div className="skeleton h-8 w-48 rounded-md mb-6"></div>
+                        <div className="flex flex-wrap gap-3">
+                            {[1, 2, 3, 4, 5].map(i => (
+                                <div key={i} className="skeleton h-10 w-32 rounded-full"></div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Portfolio Grid Skeleton */}
+                    <div>
+                        <div className="skeleton h-8 w-32 rounded-md mb-6"></div>
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                            {[1, 2, 3, 4, 5, 6].map(i => (
+                                <div key={i} className="aspect-square skeleton rounded-lg"></div>
+                            ))}
+                        </div>
+                    </div>
                 </div>
             </div>
         );
     }
+
 
     if (error || !tailor) {
         return (
@@ -478,43 +522,35 @@ const TailorDetailPage = () => {
                     <div className="w-full space-y-8 md:space-y-12">
                         {/* Introduction */}
                         <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 md:p-8">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4 bg-linear-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">About {tailor.name}</h2>
+                            <h2 className="text-2xl font-bold text-gray-900 mb-4 bg-linear-to-r from-gray-900 to-gray-700 bg-clip-text">About {tailor.name}</h2>
                             <p className="text-slate-600 leading-relaxed mb-8 text-base md:text-lg">
                                 {tailor.shopDescription || `Professional tailor with ${tailor.experience} years of experience specializing in ${tailor.specialization} tailoring.`}
                             </p>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="flex items-center gap-3 p-3 rounded-xl bg-green-50/50 border border-green-100 hover:border-green-200 transition-colors">
-                                    <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                                        <svg className="w-5 h-5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
-                                    </div>
-                                    <span className="font-medium text-slate-700">On-time delivery</span>
+                            <div className="flex flex-wrap gap-3">
+                                <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-green-50/50 border border-green-100 text-green-700 text-sm font-semibold hover:border-green-200 transition-colors">
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    <span>On-time delivery</span>
                                 </div>
-                                <div className="flex items-center gap-3 p-3 rounded-xl bg-purple-50/50 border border-purple-100 hover:border-purple-200 transition-colors">
-                                    <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center shrink-0">
-                                        <svg className="w-5 h-5 text-purple-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
-                                    </div>
-                                    <span className="font-medium text-slate-700">Perfect fitting guarantee</span>
+                                <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-purple-50/50 border border-purple-100 text-purple-700 text-sm font-semibold hover:border-purple-200 transition-colors">
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span>Perfect fitting guarantee</span>
                                 </div>
-                                <div className="flex items-center gap-3 p-3 rounded-xl bg-amber-50/50 border border-amber-100 hover:border-amber-200 transition-colors">
-                                    <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
-                                        <svg className="w-5 h-5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                                        </svg>
-                                    </div>
-                                    <span className="font-medium text-slate-700">Premium finishing</span>
+                                <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-amber-50/50 border border-amber-100 text-amber-700 text-sm font-semibold hover:border-amber-200 transition-colors">
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                                    </svg>
+                                    <span>Premium finishing</span>
                                 </div>
-                                <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-50/50 border border-blue-100 hover:border-blue-200 transition-colors">
-                                    <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
-                                        <svg className="w-5 h-5 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                        </svg>
-                                    </div>
-                                    <span className="font-medium text-slate-700">{tailor.experience}+ years experience</span>
+                                <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50/50 border border-blue-100 text-blue-700 text-sm font-semibold hover:border-blue-200 transition-colors">
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                    </svg>
+                                    <span>{tailor.experience}+ years experience</span>
                                 </div>
                             </div>
                         </section>
@@ -528,16 +564,11 @@ const TailorDetailPage = () => {
                                 <span className="w-1.5 h-8 bg-[#6b4423] rounded-full block"></span>
                                 Services Offered
                             </h2>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                            <div className="flex flex-wrap gap-2.5">
                                 {(tailor.services && tailor.services.length > 0 ? tailor.services : ['Custom Tailoring', 'Alterations', 'Repairs']).map((service, idx) => (
-                                    <div key={idx} className="group p-5 bg-white border border-slate-200 rounded-xl hover:border-[#6b4423] hover:shadow-md transition-all duration-300 flex items-center gap-4">
-                                        <div className="w-12 h-12 rounded-lg bg-[#6b4423]/5 group-hover:bg-[#6b4423]/10 flex items-center justify-center transition-colors">
-                                            <svg className="w-6 h-6 text-[#6b4423]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 13l4 4L19 7" />
-                                            </svg>
-                                        </div>
-                                        <span className="font-semibold text-gray-800 group-hover:text-[#6b4423] transition-colors">{service}</span>
-                                    </div>
+                                    <span key={idx} className="px-5 py-2.5 bg-slate-50 border border-slate-200 text-slate-700 rounded-full text-sm font-semibold hover:border-[#6b4423] hover:text-[#6b4423] hover:bg-white transition-all cursor-default shadow-sm">
+                                        {service}
+                                    </span>
                                 ))}
                             </div>
                         </section>
@@ -898,11 +929,11 @@ const TailorDetailPage = () => {
             {/* Image Preview Modal */}
             {previewImage && (
                 <div
-                    className="fixed inset-0 z-[200] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer overflow-hidden"
+                    className="fixed inset-0 z-200 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer overflow-hidden"
                     onClick={() => setPreviewImage(null)}
                 >
                     <button
-                        className="absolute top-6 right-6 text-white bg-white/10 hover:bg-white/20 p-2 rounded-full transition-colors z-[201]"
+                        className="absolute top-6 right-6 text-white bg-white/10 hover:bg-white/20 p-2 rounded-full transition-colors z-201"
                         onClick={(e) => {
                             e.stopPropagation();
                             setPreviewImage(null);

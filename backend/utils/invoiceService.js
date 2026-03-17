@@ -21,7 +21,7 @@ export const buildInvoiceMessage = ({ invoice, order, tailor, invoiceLink }) => 
     const advanceAmount = Number(invoice.advanceAmount || 0).toFixed(2);
     const balanceDue = Number(invoice.dueAmount || 0).toFixed(2);
 
-    return `Dear ${invoice.customerName},\n\n` +
+    let messageBody = `Dear ${invoice.customerName},\n\n` +
         `Thank you for choosing our tailoring services. Your order has been successfully created and the details are as follows:\n\n` +
         `Order ID: ${order._id.toString().slice(-6).toUpperCase()}\n` +
         `Due Date: ${dueDate}\n\n` +
@@ -29,12 +29,19 @@ export const buildInvoiceMessage = ({ invoice, order, tailor, invoiceLink }) => 
         `Total Amount: ₹${totalAmount}\n` +
         `Advance Paid: ₹${advanceAmount}\n` +
         `Balance Due: ₹${balanceDue}\n\n` +
-        `Kindly ensure the remaining balance is paid on or before the delivery date. If you have any questions regarding your order, feel free to contact us using the details below.\n\n` +
-        `Thank you for your trust and support.\n\n` +
+        `Kindly ensure the remaining balance is paid on or before the delivery date. If you have any questions regarding your order, feel free to contact us using the details below.\n\n`;
+
+    if (order.isGuest) {
+        messageBody += `*Track your order:* Sign up on KStitch using your mobile number (${order.customerPhone}) to track your order live!\nVisit: https://kstitch.vercel.app\n\n`;
+    }
+
+    messageBody += `Thank you for your trust and support.\n\n` +
         `Best regards,\n` +
         `${tailor?.shopName || tailor?.name || 'KStitch'}\n` +
         `Contact: ${tailor?.phone || ''}\n\n` +
         `Powered by KStitch`;
+
+    return messageBody;
 };
 
 export const createInvoiceForOrder = async ({ order }) => {

@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import Order from '../models/Order.js';
+import User from '../models/User.js';
 import Invoice from '../models/Invoice.js';
 import Tailor from '../models/Tailor.js';
 import { generateInvoiceImage } from '../utils/generateInvoiceImage.js';
@@ -302,12 +303,25 @@ router.post('/', async (req, res) => {
         const isMultiItem = orderItems && orderItems.length > 0;
         const isManual = Boolean(isManualBill);
 
+        // NEW: Auto-link order to registered customer if phone exists
+        let finalCustomerId = customerId;
+        let isGuest = true;
+
+        if (customerPhone) {
+            const user = await User.findOne({ phone: customerPhone });
+            if (user) {
+                finalCustomerId = user._id;
+                isGuest = false;
+            }
+        }
+
         let orderData = {
             tailorId,
-            customerId,
+            customerId: finalCustomerId,
             customerName,
             customerEmail,
             customerPhone,
+            isGuest,
             dueDate,
             notes: notes || '',
             advancePayment: advancePayment || 0,
@@ -882,8 +896,18 @@ router.get('/:orderId/invoice', async (req, res) => {
         // 7. Footer
         doc.fontSize(10).fillColor('#000000').font('Helvetica-Oblique');
         doc.text('Thank you for your business!', 50, 700, { align: 'center', width: 500 });
-        doc.fontSize(8).text('If you have any questions about this invoice, please contact', 50, 720, { align: 'center' });
-        doc.text(`${tailor?.shopName || 'Us'} at ${tailor?.phone || ''}`, 50, 735, { align: 'center' });
+        
+        if (order.isGuest) {
+            doc.moveDown(1);
+            doc.fontSize(9).fillColor('#4472C4').font('Helvetica-Bold');
+            doc.text('TRACK YOUR ORDER ONLINE', { align: 'center', width: 500 });
+            doc.font('Helvetica').fillColor('#333333');
+            doc.text(`Sign up on KStitch using this phone number (${order.customerPhone}) to track live.`, { align: 'center', width: 500 });
+            doc.text('Visit: https://kstitch.vercel.app', { align: 'center', width: 500 });
+        } else {
+            doc.fontSize(8).text('If you have any questions about this invoice, please contact', 50, 720, { align: 'center' });
+            doc.text(`${tailor?.shopName || 'Us'} at ${tailor?.phone || ''}`, 50, 735, { align: 'center' });
+        }
 
         doc.end();
 

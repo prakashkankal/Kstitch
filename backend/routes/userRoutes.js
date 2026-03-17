@@ -2,6 +2,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
 import User from '../models/User.js';
+import Order from '../models/Order.js';
 import crypto from 'crypto';
 import sendEmail from '../utils/sendEmail.js';
 
@@ -56,6 +57,19 @@ router.post('/register', async (req, res) => {
         });
 
         console.log('User created successfully:', user.email);
+
+        // NEW: Link existing guest orders to this user based on phone number
+        if (user.phone) {
+            try {
+                const linkResult = await Order.updateMany(
+                    { customerPhone: user.phone, isGuest: true },
+                    { customerId: user._id, isGuest: false }
+                );
+                console.log(`Linked ${linkResult.modifiedCount} guest orders to user ${user._id}`);
+            } catch (linkErr) {
+                console.error('Error linking guest orders on registration:', linkErr);
+            }
+        }
 
         if (user) {
             // Send Verification Email
@@ -133,6 +147,15 @@ router.post('/google', async (req, res) => {
                 profilePhoto: picture,
                 // password is not required per schema change
             });
+
+            // NEW: Link guest orders for Google signup if phone is available later 
+            // (Note: Google payload usually doesn't have phone, but we check just in case)
+            if (user.phone) {
+                await Order.updateMany(
+                    { customerPhone: user.phone, isGuest: true },
+                    { customerId: user._id, isGuest: false }
+                );
+            }
         }
 
         res.status(200).json({
@@ -215,7 +238,37 @@ const protect = async (req, res, next) => {
     }
 };
 
-// @route   PUT /api/users/profile
+// @route   GET /api/users/profile
+// @desc    Get user profile
+// @access  Private
+router.get('/profile', protect, async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id);
+
+        if (user) {
+            res.json({
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                phone: user.phone,
+                profilePhoto: user.profilePhoto,
+                bio: user.bio,
+                dateOfBirth: user.dateOfBirth,
+                gender: user.gender,
+                city: user.city,
+                country: user.country,
+                alternatePhone: user.alternatePhone,
+                role: user.role
+            });
+        } else {
+            res.status(404).json({ message: 'User not found' });
+        }
+    } catch (error) {
+        console.error('Profile fetch error:', error);
+        res.status(500).json({ message: 'Server error during profile fetch' });
+    }
+});
+
 // @desc    Update user profile
 // @access  Private
 router.put('/profile', protect, async (req, res) => {

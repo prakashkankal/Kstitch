@@ -23,6 +23,7 @@ const UserRegistration = () => {
         setError('');
     };
 
+
     const handleGoogleSuccess = async (credentialResponse) => {
         try {
             setLoading(true);
@@ -165,10 +166,11 @@ const UserRegistration = () => {
                             />
                         </div>
 
-                        {/* Phone (Optional) */}
+                        {/* Phone Number */}
                         <div>
-                            <label className={labelClasses}>Phone Number <span className="text-gray-400 font-normal">(Optional)</span></label>
+                            <label className={labelClasses}>Phone Number</label>
                             <input
+                                required
                                 name="phone"
                                 value={formData.phone}
                                 onChange={handleChange}

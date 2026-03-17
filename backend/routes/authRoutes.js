@@ -132,6 +132,14 @@ router.post('/google', async (req, res) => {
                 _id: user._id,
                 name: user.name,
                 email: user.email,
+                phone: user.phone,
+                profilePhoto: user.profilePhoto,
+                bio: user.bio,
+                dateOfBirth: user.dateOfBirth,
+                gender: user.gender,
+                city: user.city,
+                country: user.country,
+                alternatePhone: user.alternatePhone,
                 role: 'customer',
                 token: generateToken(user._id)
             });
@@ -172,6 +180,14 @@ router.post('/google', async (req, res) => {
                 _id: user._id,
                 name: user.name,
                 email: user.email,
+                phone: user.phone,
+                profilePhoto: user.profilePhoto,
+                bio: user.bio,
+                dateOfBirth: user.dateOfBirth,
+                gender: user.gender,
+                city: user.city,
+                country: user.country,
+                alternatePhone: user.alternatePhone,
                 role: 'customer',
                 token: generateToken(user._id)
             });
@@ -421,6 +437,14 @@ router.post('/verify-otp', async (req, res) => {
                 _id: user._id,
                 name: user.name,
                 email: user.email,
+                phone: user.phone,
+                profilePhoto: user.profilePhoto,
+                bio: user.bio,
+                dateOfBirth: user.dateOfBirth,
+                gender: user.gender,
+                city: user.city,
+                country: user.country,
+                alternatePhone: user.alternatePhone,
                 role: 'customer',
                 token
             });

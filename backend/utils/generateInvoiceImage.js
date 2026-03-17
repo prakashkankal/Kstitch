@@ -11,7 +11,7 @@ export const generateInvoiceImage = async (order, tailor) => {
         : [{ garmentType: order.orderType || 'Custom Order', quantity: 1, totalPrice: order.price }];
 
     const itemsHeight = items.length * 110;
-    const height = 650 + itemsHeight;
+    const height = 650 + itemsHeight + (order.isGuest ? 80 : 0);
 
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
@@ -297,6 +297,22 @@ export const generateInvoiceImage = async (order, tailor) => {
     ctx.fillText('Terms & Conditions :', padding, currentY);
     ctx.font = '12px Arial';
     ctx.fillText('Thank you for doing business with us.', padding + 130, currentY);
+
+    if (order.isGuest) {
+        currentY += 40;
+        ctx.fillStyle = '#f8f9fa';
+        ctx.fillRect(padding, currentY, width - 2 * padding, 60);
+        ctx.strokeStyle = '#dee2e6';
+        ctx.strokeRect(padding, currentY, width - 2 * padding, 60);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0066CC';
+        ctx.font = 'bold 14px Arial';
+        ctx.fillText('Track your order live! Sign up on KStitch', width / 2, currentY + 25);
+        ctx.fillStyle = '#666666';
+        ctx.font = '12px Arial';
+        ctx.fillText(`Use mobile: ${order.customerPhone} | Visit: https://kstitch.vercel.app`, width / 2, currentY + 45);
+    }
 
     // Signature Area
     const sigX = width - padding - 200;

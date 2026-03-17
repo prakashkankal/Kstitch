@@ -179,8 +179,11 @@ const orderSchema = new mongoose.Schema({
         type: Boolean,
         required: false,
         default: false
-    }
-    ,
+    },
+    isGuest: {
+        type: Boolean,
+        default: true
+    },
     invoiceId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Invoice',

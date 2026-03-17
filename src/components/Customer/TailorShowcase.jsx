@@ -1,7 +1,19 @@
 import React from 'react';
 import TailorCard from './TailorCard';
 
-const TailorShowcase = ({ tailors, loading, hasMore }) => {
+const TailorShowcase = ({ tailors, loading, hasMore, lastCardRef }) => {
+    // Skeleton Card Component
+    const SkeletonCard = () => (
+        <div className="flex flex-col h-full w-full rounded-xl bg-white shadow-sm overflow-hidden">
+            <div className="skeleton skeleton-img"></div>
+            <div className="flex-1">
+                <div className="skeleton skeleton-title"></div>
+                <div className="skeleton skeleton-text"></div>
+                <div className="skeleton skeleton-text-short"></div>
+            </div>
+        </div>
+    );
+
     // Display all tailors (no limit for infinite scroll)
     const displayTailors = tailors && tailors.length > 0 ? tailors : [];
 
@@ -16,19 +28,26 @@ const TailorShowcase = ({ tailors, loading, hasMore }) => {
                 </div>
 
                 {/* Tailor Cards Grid - Airbnb Style */}
-                {/* Mobile: 2 cols, Tablet: 3 cols, Desktop: 4 cols */}
                 <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:gap-x-6 md:gap-y-10 md:grid-cols-3 lg:grid-cols-4 xl:gap-x-8">
-                    {displayTailors.map((tailor) => (
-                        <TailorCard key={tailor._id} tailor={tailor} />
-                    ))}
-                </div>
+                    {/* Actual Tailor Cards */}
+                    {displayTailors.map((tailor, index) => {
+                        if (displayTailors.length === index + 1) {
+                            return (
+                                <div key={tailor._id || index} ref={lastCardRef}>
+                                    <TailorCard tailor={tailor} />
+                                </div>
+                            );
+                        }
+                        return <TailorCard key={tailor._id || index} tailor={tailor} />;
+                    })}
 
-                {/* Loading Spinner */}
-                {loading && (
-                    <div className="flex items-center justify-center py-12">
-                        <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-200 border-t-black"></div>
-                    </div>
-                )}
+                    {/* Loading Skeletons - Show for both initial and infinite scroll loading */}
+                    {loading && (
+                        [...Array(displayTailors.length === 0 ? 8 : 4)].map((_, i) => (
+                            <SkeletonCard key={`skeleton-${i}`} />
+                        ))
+                    )}
+                </div>
 
                 {/* No More Tailors Message */}
                 {!loading && !hasMore && tailors.length > 0 && (
@@ -43,6 +62,7 @@ const TailorShowcase = ({ tailors, loading, hasMore }) => {
                         </div>
                     </div>
                 )}
+
 
                 {/* No Tailors Available */}
                 {!loading && tailors.length === 0 && (
