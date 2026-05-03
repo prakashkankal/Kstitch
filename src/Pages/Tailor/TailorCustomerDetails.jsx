@@ -16,6 +16,10 @@ const TailorCustomerDetails = () => {
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [showOrderDetails, setShowOrderDetails] = useState(false);
     const [detailsLoading, setDetailsLoading] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [editSaving, setEditSaving] = useState(false);
+    const [editData, setEditData] = useState({ customerName: '', customerPhone: '', customerEmail: '' });
+    const [editError, setEditError] = useState('');
 
     useEffect(() => {
         const userInfo = localStorage.getItem('userInfo');
@@ -145,6 +149,51 @@ const TailorCustomerDetails = () => {
         setSelectedOrder(null);
     };
 
+    const openEditModal = () => {
+        setEditData({
+            customerName: displayData.name,
+            customerPhone: displayData.phone,
+            customerEmail: displayData.email === '-' ? '' : displayData.email
+        });
+        setEditError('');
+        setShowEditModal(true);
+    };
+
+    const handleSaveCustomer = async () => {
+        if (!editData.customerName.trim()) { setEditError('Name is required'); return; }
+        if (!editData.customerPhone.trim()) { setEditError('Phone is required'); return; }
+        if (orders.length === 0) { setEditError('No orders found to update'); return; }
+        try {
+            setEditSaving(true);
+            setEditError('');
+            const firstOrderId = orders[0]._id;
+            const res = await fetch(`${API_URL}/api/orders/${firstOrderId}/customer`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    customerName: editData.customerName.trim(),
+                    customerPhone: editData.customerPhone.trim(),
+                    customerEmail: editData.customerEmail.trim(),
+                    oldPhone: displayData.phone
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || 'Update failed');
+            // Refresh orders list with new data
+            setOrders(prev => prev.map(o => ({
+                ...o,
+                customerName: editData.customerName.trim(),
+                customerPhone: editData.customerPhone.trim(),
+                customerEmail: editData.customerEmail.trim()
+            })));
+            setShowEditModal(false);
+        } catch (err) {
+            setEditError(err.message || 'Failed to update customer');
+        } finally {
+            setEditSaving(false);
+        }
+    };
+
     const renderMeasurements = (measurements) => {
         if (!measurements || Object.keys(measurements).length === 0) {
             return <p className="text-xs text-slate-500">No measurements recorded.</p>;
@@ -171,9 +220,9 @@ const TailorCustomerDetails = () => {
     };
 
     const displayData = {
-        name: customerData?.name || (orders[0]?.customerName || 'Customer'),
-        email: customerData?.email || (orders[0]?.customerEmail || '-'),
-        phone: decodeURIComponent(phone),
+        name: orders[0]?.customerName || customerData?.name || 'Customer',
+        email: orders[0]?.customerEmail || customerData?.email || '-',
+        phone: orders[0]?.customerPhone || decodeURIComponent(phone),
         spent: customerData?.totalSpent || calculatedStats.totalSpent,
         orderCount: customerData?.orders || calculatedStats.totalOrders
     };
@@ -199,7 +248,16 @@ const TailorCustomerDetails = () => {
                     Back to Customers
                 </button>
 
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm mb-6 flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left">
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm mb-6 flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left relative">
+                    {/* Edit Button */}
+                    <button
+                        onClick={openEditModal}
+                        className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-[#6b4423] hover:text-white text-slate-600 text-xs font-semibold rounded-lg transition-all"
+                    >
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                        Edit
+                    </button>
+
                     <div className="w-20 h-20 bg-linear-to-br from-[#6b4423] to-[#8b5a3c] rounded-full flex items-center justify-center text-white font-bold text-3xl shrink-0 shadow-md">
                         {getInitials(displayData.name)}
                     </div>
@@ -460,6 +518,85 @@ const TailorCustomerDetails = () => {
                             </div>
                         </div>
                     )}
+                </div>
+            )}
+
+            {/* Edit Customer Modal */}
+            {showEditModal && (
+                <div className="fixed inset-0 z-[200] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+                        {/* Header */}
+                        <div className="bg-gradient-to-r from-[#6b4423] to-[#8b5a3c] text-white px-6 py-4 flex items-center justify-between">
+                            <h2 className="text-lg font-bold">Edit Customer Details</h2>
+                            <button onClick={() => setShowEditModal(false)} className="h-8 w-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        </div>
+
+                        {/* Body */}
+                        <div className="p-6 space-y-4">
+                            <p className="text-xs text-slate-500 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                                ⚠️ This will update the customer name, phone, and email across <strong>all past orders</strong>.
+                            </p>
+
+                            {editError && (
+                                <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{editError}</p>
+                            )}
+
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 mb-1">Customer Name <span className="text-red-500">*</span></label>
+                                <input
+                                    type="text"
+                                    value={editData.customerName}
+                                    onChange={e => setEditData(p => ({ ...p, customerName: e.target.value }))}
+                                    className="w-full px-4 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6b4423]"
+                                    placeholder="Full name"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 mb-1">Mobile Number <span className="text-red-500">*</span></label>
+                                <input
+                                    type="tel"
+                                    inputMode="numeric"
+                                    value={editData.customerPhone}
+                                    onChange={e => setEditData(p => ({ ...p, customerPhone: e.target.value }))}
+                                    className="w-full px-4 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6b4423]"
+                                    placeholder="Phone number"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 mb-1">Email <span className="text-slate-400 font-normal">(optional)</span></label>
+                                <input
+                                    type="email"
+                                    value={editData.customerEmail}
+                                    onChange={e => setEditData(p => ({ ...p, customerEmail: e.target.value }))}
+                                    className="w-full px-4 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6b4423]"
+                                    placeholder="Email address"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="px-6 pb-6 flex gap-3">
+                            <button
+                                onClick={() => setShowEditModal(false)}
+                                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg transition-colors text-sm"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleSaveCustomer}
+                                disabled={editSaving}
+                                className="flex-1 py-2.5 bg-[#6b4423] hover:bg-[#5a3a1e] text-white font-semibold rounded-lg transition-colors text-sm disabled:opacity-50 flex items-center justify-center gap-2"
+                            >
+                                {editSaving ? (
+                                    <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />Saving...</>
+                                ) : 'Save Changes'}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>
