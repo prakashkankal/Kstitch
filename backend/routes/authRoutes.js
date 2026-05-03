@@ -26,49 +26,59 @@ router.post('/login', async (req, res) => {
 
         // Check Tailor
         const tailor = await Tailor.findOne({ email });
-        if (tailor && (await tailor.matchPassword(password))) {
-            if (!tailor.isVerified) {
-                return res.status(401).json({ message: 'Please verify your email address to log in.' });
+        if (tailor) {
+            if (!tailor.password && tailor.googleId) {
+                return res.status(400).json({ message: 'This account was registered using Google. Please use "Sign in with Google".' });
             }
+            if (await tailor.matchPassword(password)) {
+                if (!tailor.isVerified) {
+                    return res.status(401).json({ message: 'Please verify your email address to log in.' });
+                }
 
-            return res.json({
-                _id: tailor._id,
-                name: tailor.name,
-                email: tailor.email,
-                phone: tailor.phone,
-                shopName: tailor.shopName,
-                shopImage: tailor.shopImage,
-                specialization: tailor.specialization,
-                experience: tailor.experience,
-                address: tailor.address,
-                businessHours: tailor.businessHours,
-                role: 'tailor',
-                token: generateToken(tailor._id)
-            });
+                return res.json({
+                    _id: tailor._id,
+                    name: tailor.name,
+                    email: tailor.email,
+                    phone: tailor.phone,
+                    shopName: tailor.shopName,
+                    shopImage: tailor.shopImage,
+                    specialization: tailor.specialization,
+                    experience: tailor.experience,
+                    address: tailor.address,
+                    businessHours: tailor.businessHours,
+                    role: 'tailor',
+                    token: generateToken(tailor._id)
+                });
+            }
         }
 
         // Check User
         const user = await User.findOne({ email });
-        if (user && (await user.matchPassword(password))) {
-            if (!user.isVerified) {
-                return res.status(401).json({ message: 'Please verify your email address to log in.' });
+        if (user) {
+            if (!user.password && user.googleId) {
+                return res.status(400).json({ message: 'This account was registered using Google. Please use "Sign in with Google".' });
             }
+            if (await user.matchPassword(password)) {
+                if (!user.isVerified) {
+                    return res.status(401).json({ message: 'Please verify your email address to log in.' });
+                }
 
-            return res.json({
-                _id: user._id,
-                name: user.name,
-                email: user.email,
-                phone: user.phone,
-                profilePhoto: user.profilePhoto,
-                bio: user.bio,
-                dateOfBirth: user.dateOfBirth,
-                gender: user.gender,
-                city: user.city,
-                country: user.country,
-                alternatePhone: user.alternatePhone,
-                role: 'customer',
-                token: generateToken(user._id)
-            });
+                return res.json({
+                    _id: user._id,
+                    name: user.name,
+                    email: user.email,
+                    phone: user.phone,
+                    profilePhoto: user.profilePhoto,
+                    bio: user.bio,
+                    dateOfBirth: user.dateOfBirth,
+                    gender: user.gender,
+                    city: user.city,
+                    country: user.country,
+                    alternatePhone: user.alternatePhone,
+                    role: 'customer',
+                    token: generateToken(user._id)
+                });
+            }
         }
 
         res.status(401).json({ message: 'Invalid email or password' });
@@ -96,11 +106,17 @@ router.post('/google', async (req, res) => {
         // 1. Check Tailor Collection
         const tailor = await Tailor.findOne({ email });
         if (tailor) {
+            let updated = false;
             // Link googleId if not present
             if (!tailor.googleId) {
                 tailor.googleId = googleId;
-                await tailor.save();
+                updated = true;
             }
+            if (!tailor.isVerified) {
+                tailor.isVerified = true;
+                updated = true;
+            }
+            if (updated) await tailor.save();
             return res.json({
                 _id: tailor._id,
                 name: tailor.name,
@@ -122,12 +138,18 @@ router.post('/google', async (req, res) => {
         // 2. Check User Collection
         let user = await User.findOne({ email });
         if (user) {
+            let updated = false;
             // Link googleId if not present
             if (!user.googleId) {
                 user.googleId = googleId;
                 if (!user.profilePhoto) user.profilePhoto = picture;
-                await user.save();
+                updated = true;
             }
+            if (!user.isVerified) {
+                user.isVerified = true;
+                updated = true;
+            }
+            if (updated) await user.save();
             return res.json({
                 _id: user._id,
                 name: user.name,
@@ -173,7 +195,8 @@ router.post('/google', async (req, res) => {
                 email,
                 googleId,
                 profilePhoto: picture,
-                role: 'customer'
+                role: 'customer',
+                isVerified: true
             });
 
             return res.status(201).json({

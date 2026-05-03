@@ -14,6 +14,9 @@ const OrderDetailsPage = () => {
     const [updatingStatus, setUpdatingStatus] = useState(false);
     const [editingNotes, setEditingNotes] = useState(false);
     const [notes, setNotes] = useState('');
+    const [editingCustomer, setEditingCustomer] = useState(false);
+    const [tempCustomerData, setTempCustomerData] = useState({ customerName: '', customerPhone: '', customerEmail: '' });
+
     const [tailorData, setTailorData] = useState(null);
     const [activeSection, setActiveSection] = useState(null);
     const [paymentMode, setPaymentMode] = useState('Cash');
@@ -665,6 +668,63 @@ const OrderDetailsPage = () => {
         setTempLegacyMeasurements({});
     };
 
+    const handleStartEditingMeasurements = (itemIndex = null) => {
+        if (order.orderItems && order.orderItems.length > 0) {
+            // Multi-item mode: copy order items into temp state
+            setTempOrderItems(JSON.parse(JSON.stringify(order.orderItems)));
+            setEditingItemIndex(itemIndex);
+        } else {
+            // Legacy single-measurement mode
+            setTempLegacyMeasurements({ ...(order.measurements || {}) });
+            setEditingMeasurements(true);
+        }
+    };
+
+    const handleNotesUpdate = async () => {
+        try {
+            setUpdatingStatus(true);
+            const { data } = await axios.put(`${API_URL}/api/orders/${order._id}/notes`, { notes });
+            setOrder(prev => ({ ...prev, notes: data.order?.notes ?? notes }));
+            setEditingNotes(false);
+        } catch (err) {
+            console.error('Error updating notes:', err);
+            alert(err.response?.data?.message || 'Failed to save notes');
+        } finally {
+            setUpdatingStatus(false);
+        }
+    };
+
+    const handleEditCustomer = (e) => {
+        if (e) e.stopPropagation();
+        setTempCustomerData({
+            customerName: order.customerName || '',
+            customerPhone: order.customerPhone || '',
+            customerEmail: order.customerEmail || ''
+        });
+        setEditingCustomer(true);
+        setActiveSection('customer');
+    };
+
+    const handleSaveCustomer = async (e) => {
+        if (e) e.stopPropagation();
+        try {
+            setUpdatingStatus(true);
+            const { data } = await axios.put(`${API_URL}/api/orders/${order._id}/customer`, {
+                customerName: tempCustomerData.customerName,
+                customerPhone: tempCustomerData.customerPhone,
+                customerEmail: tempCustomerData.customerEmail,
+                oldPhone: order.customerPhone
+            });
+            setOrder(data.order);
+            setEditingCustomer(false);
+        } catch (err) {
+            console.error('Error updating customer:', err);
+            alert(err.response?.data?.message || 'Failed to update customer details');
+        } finally {
+            setUpdatingStatus(false);
+        }
+    };
+
     const handleLegacyMeasurementChange = (key, value) => {
         setTempLegacyMeasurements(prev => ({
             ...prev,
@@ -1076,110 +1136,56 @@ const OrderDetailsPage = () => {
 
                     {/* Desktop View (Unchanged) */}
                     {shouldShowSection() && (
-                        <div className="hidden md:block bg-white/60 backdrop-blur-xl border border-white/60 rounded-3xl shadow-lg p-6 mb-6">
-                            <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
-                                <svg className="w-5 h-5 md:w-6 md:h-6 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                </svg>
-                                Customer Details
-                            </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                <div>
-                                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Customer Name</p>
-                                    <p className="text-base font-semibold text-slate-800">{order.customerName}</p>
-                                </div>
-                                <div>
-                                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Mobile Number</p>
-                                    <div className="flex items-center gap-2">
-                                        <p className="text-base font-semibold text-slate-800">{order.customerPhone}</p>
-                                        <a
-                                            href={`tel:${order.customerPhone}`}
-                                            className="p-1.5 bg-green-100 text-green-700 rounded-full hover:bg-green-200 transition-colors flex items-center justify-center"
-                                            title="Call Customer"
-                                        >
-                                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                                            </svg>
-                                        </a>
-                                    </div>
-                                </div>
-                                {order.customerEmail && (
-                                    <div>
-                                        <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Email</p>
-                                        <p className="text-base font-semibold text-slate-800">{order.customerEmail}</p>
-                                    </div>
-                                )}
-                                {order.customerId && (
-                                    <div>
-                                        <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Customer Username</p>
-                                        <p className="text-base font-semibold text-slate-800">Linked Account</p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Mobile View (Accordion) */}
-                    {shouldShowSection() && (
-                        <div className="md:hidden bg-white/60 backdrop-blur-xl border border-white/60 rounded-3xl shadow-lg mb-3 overflow-hidden transition-all duration-300">
-                            {/* Header */}
-                            <div
-                                onClick={() => setActiveSection(activeSection === 'customer' ? null : 'customer')}
-                                className="p-4 flex items-center justify-between cursor-pointer"
-                            >
-                                <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                                    <svg className="w-5 h-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <div className="hidden md:block bg-white/60 backdrop-blur-xl border border-white/60 rounded-3xl shadow-lg p-6 mb-6 relative">
+                            <div className="flex items-center justify-between mb-4">
+                                <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+                                    <svg className="w-5 h-5 md:w-6 md:h-6 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                     </svg>
                                     Customer Details
                                 </h2>
-                                <svg
-                                    className={`w-5 h-5 text-slate-500 transition-transform duration-300 ${activeSection === 'customer' ? 'rotate-180' : ''}`}
-                                    fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                                >
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                </svg>
+                                {!editingCustomer ? (
+                                    <button onClick={handleEditCustomer} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg transition-colors flex items-center gap-2">
+                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                                        Edit
+                                    </button>
+                                ) : (
+                                    <div className="flex gap-2">
+                                        <button onClick={() => setEditingCustomer(false)} className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-medium rounded-lg transition-colors">Cancel</button>
+                                        <button onClick={handleSaveCustomer} disabled={updatingStatus} className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50">Save</button>
+                                    </div>
+                                )}
                             </div>
-
-                            {/* Collapsed Preview (Visible when CLOSED) */}
-                            <div className={`px-4 pb-4 ${activeSection === 'customer' ? 'hidden' : 'block'}`}>
-                                <div className="grid grid-cols-2 gap-2">
+                            
+                            {editingCustomer ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                     <div>
-                                        <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Name</p>
-                                        <p className="text-sm font-semibold text-slate-800 truncate">{order.customerName}</p>
+                                        <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Customer Name</p>
+                                        <input type="text" value={tempCustomerData.customerName} onChange={(e) => setTempCustomerData({...tempCustomerData, customerName: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
                                     </div>
                                     <div>
-                                        <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Mobile</p>
-                                        <div className="flex items-center gap-2">
-                                            <p className="text-sm font-semibold text-slate-800">{order.customerPhone}</p>
-                                            <a
-                                                href={`tel:${order.customerPhone}`}
-                                                onClick={(e) => e.stopPropagation()}
-                                                className="p-1 bg-green-100 text-green-700 rounded-full hover:bg-green-200 transition-colors flex items-center justify-center shrink-0"
-                                            >
-                                                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                                                </svg>
-                                            </a>
-                                        </div>
+                                        <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Mobile Number</p>
+                                        <input type="tel" value={tempCustomerData.customerPhone} onChange={(e) => setTempCustomerData({...tempCustomerData, customerPhone: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Email</p>
+                                        <input type="email" value={tempCustomerData.customerEmail} onChange={(e) => setTempCustomerData({...tempCustomerData, customerEmail: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
                                     </div>
                                 </div>
-                            </div>
-
-                            {/* Expanded Content (Visible when OPEN) */}
-                            <div className={`px-4 pb-4 transition-all duration-300 ${activeSection === 'customer' ? 'block opacity-100' : 'hidden opacity-0'}`}>
-                                <div className="space-y-3 border-t border-slate-100 pt-3">
+                            ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                     <div>
-                                        <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Customer Name</p>
-                                        <p className="text-sm font-semibold text-slate-800">{order.customerName}</p>
+                                        <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Customer Name</p>
+                                        <p className="text-base font-semibold text-slate-800">{order.customerName}</p>
                                     </div>
                                     <div>
-                                        <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Mobile Number</p>
+                                        <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Mobile Number</p>
                                         <div className="flex items-center gap-2">
-                                            <p className="text-sm font-semibold text-slate-800">{order.customerPhone}</p>
+                                            <p className="text-base font-semibold text-slate-800">{order.customerPhone}</p>
                                             <a
                                                 href={`tel:${order.customerPhone}`}
-                                                className="p-1.5 bg-green-100 text-green-700 rounded-full hover:bg-green-200 transition-colors flex items-center justify-center shrink-0"
+                                                className="p-1.5 bg-green-100 text-green-700 rounded-full hover:bg-green-200 transition-colors flex items-center justify-center"
+                                                title="Call Customer"
                                             >
                                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
@@ -1189,17 +1195,133 @@ const OrderDetailsPage = () => {
                                     </div>
                                     {order.customerEmail && (
                                         <div>
-                                            <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Email</p>
-                                            <p className="text-sm font-semibold text-slate-800 break-all">{order.customerEmail}</p>
+                                            <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Email</p>
+                                            <p className="text-base font-semibold text-slate-800">{order.customerEmail}</p>
                                         </div>
                                     )}
                                     {order.customerId && (
                                         <div>
-                                            <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Customer Username</p>
-                                            <p className="text-sm font-semibold text-slate-800">Linked Account</p>
+                                            <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Customer Username</p>
+                                            <p className="text-base font-semibold text-slate-800">Linked Account</p>
                                         </div>
                                     )}
                                 </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Mobile View (Accordion) */}
+                    {shouldShowSection() && (
+                        <div className="md:hidden bg-white/60 backdrop-blur-xl border border-white/60 rounded-3xl shadow-lg mb-3 overflow-hidden transition-all duration-300">
+                            {/* Header */}
+                            <div
+                                onClick={() => !editingCustomer && setActiveSection(activeSection === 'customer' ? null : 'customer')}
+                                className="p-4 flex items-center justify-between cursor-pointer"
+                            >
+                                <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                                    <svg className="w-5 h-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                    </svg>
+                                    Customer Details
+                                </h2>
+                                {!editingCustomer ? (
+                                    <div className="flex items-center gap-2">
+                                        <button onClick={handleEditCustomer} className="p-1.5 bg-slate-100 text-slate-600 rounded-lg">
+                                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                                        </button>
+                                        <svg
+                                            className={`w-5 h-5 text-slate-500 transition-transform duration-300 ${activeSection === 'customer' ? 'rotate-180' : ''}`}
+                                            fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                        >
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </div>
+                                ) : (
+                                    <div className="flex gap-2">
+                                        <button onClick={(e) => { e.stopPropagation(); setEditingCustomer(false); }} className="px-3 py-1 bg-slate-200 text-slate-700 text-xs font-medium rounded-lg">Cancel</button>
+                                        <button onClick={handleSaveCustomer} disabled={updatingStatus} className="px-3 py-1 bg-green-600 text-white text-xs font-medium rounded-lg disabled:opacity-50">Save</button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Collapsed Preview (Visible when CLOSED) */}
+                            {!editingCustomer && (
+                                <div className={`px-4 pb-4 ${activeSection === 'customer' ? 'hidden' : 'block'}`}>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Name</p>
+                                            <p className="text-sm font-semibold text-slate-800 truncate">{order.customerName}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Mobile</p>
+                                            <div className="flex items-center gap-2">
+                                                <p className="text-sm font-semibold text-slate-800">{order.customerPhone}</p>
+                                                <a
+                                                    href={`tel:${order.customerPhone}`}
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    className="p-1 bg-green-100 text-green-700 rounded-full hover:bg-green-200 transition-colors flex items-center justify-center shrink-0"
+                                                >
+                                                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                                    </svg>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Expanded Content (Visible when OPEN) */}
+                            <div className={`px-4 pb-4 transition-all duration-300 ${activeSection === 'customer' || editingCustomer ? 'block opacity-100' : 'hidden opacity-0'}`}>
+                                {editingCustomer ? (
+                                    <div className="space-y-4 border-t border-slate-100 pt-3">
+                                        <div>
+                                            <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-1">Customer Name</p>
+                                            <input type="text" value={tempCustomerData.customerName} onChange={(e) => setTempCustomerData({...tempCustomerData, customerName: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-1">Mobile Number</p>
+                                            <input type="tel" value={tempCustomerData.customerPhone} onChange={(e) => setTempCustomerData({...tempCustomerData, customerPhone: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-1">Email</p>
+                                            <input type="email" value={tempCustomerData.customerEmail} onChange={(e) => setTempCustomerData({...tempCustomerData, customerEmail: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-3 border-t border-slate-100 pt-3">
+                                        <div>
+                                            <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Customer Name</p>
+                                            <p className="text-sm font-semibold text-slate-800">{order.customerName}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Mobile Number</p>
+                                            <div className="flex items-center gap-2">
+                                                <p className="text-sm font-semibold text-slate-800">{order.customerPhone}</p>
+                                                <a
+                                                    href={`tel:${order.customerPhone}`}
+                                                    className="p-1.5 bg-green-100 text-green-700 rounded-full hover:bg-green-200 transition-colors flex items-center justify-center shrink-0"
+                                                >
+                                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                                    </svg>
+                                                </a>
+                                            </div>
+                                        </div>
+                                        {order.customerEmail && (
+                                            <div>
+                                                <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Email</p>
+                                                <p className="text-sm font-semibold text-slate-800 break-all">{order.customerEmail}</p>
+                                            </div>
+                                        )}
+                                        {order.customerId && (
+                                            <div>
+                                                <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-0.5">Customer Username</p>
+                                                <p className="text-sm font-semibold text-slate-800">Linked Account</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
                     )}
@@ -1322,6 +1444,8 @@ const OrderDetailsPage = () => {
                                                                         {editingItemIndex === index ? (
                                                                             <input
                                                                                 type="text"
+                                                                                inputMode="decimal"
+                                                                                pattern="[0-9]*"
                                                                                 value={value}
                                                                                 onClick={(e) => e.stopPropagation()}
                                                                                 onChange={(e) => handleOrderItemMeasurementChange(index, 'measurements', key, e.target.value)}
@@ -1346,6 +1470,8 @@ const OrderDetailsPage = () => {
                                                                             {editingItemIndex === index ? (
                                                                                 <input
                                                                                     type="text"
+                                                                                    inputMode="decimal"
+                                                                                    pattern="[0-9]*"
                                                                                     value={value}
                                                                                     onClick={(e) => e.stopPropagation()}
                                                                                     onChange={(e) => handleOrderItemMeasurementChange(index, 'extraMeasurements', key, e.target.value)}
@@ -1381,6 +1507,8 @@ const OrderDetailsPage = () => {
                                                 {editingMeasurements ? (
                                                     <input
                                                         type="text"
+                                                        inputMode="decimal"
+                                                        pattern="[0-9]*"
                                                         value={value}
                                                         onChange={(e) => handleLegacyMeasurementChange(key, e.target.value)}
                                                         className="w-full text-base font-bold text-slate-800 bg-transparent border-b border-amber-200 focus:border-amber-500 focus:outline-none"

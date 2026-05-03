@@ -266,6 +266,51 @@ router.put('/:orderId/measurements', async (req, res) => {
     }
 });
 
+// @desc    Update customer details across all their orders
+// @route   PUT /api/orders/:orderId/customer
+// @access  Private
+router.put('/:orderId/customer', async (req, res) => {
+    try {
+        const { orderId } = req.params;
+        const { customerName, customerPhone, customerEmail, oldPhone } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(orderId)) {
+            return res.status(400).json({ message: 'Invalid order ID format' });
+        }
+
+        const order = await Order.findById(orderId);
+        if (!order) {
+            return res.status(404).json({ message: 'Order not found' });
+        }
+
+        const queryPhone = oldPhone || order.customerPhone;
+
+        // Update all orders for this tailor with the same old customer phone
+        await Order.updateMany(
+            {
+                tailorId: order.tailorId,
+                customerPhone: queryPhone
+            },
+            {
+                $set: {
+                    customerName: customerName,
+                    customerPhone: customerPhone,
+                    customerEmail: customerEmail
+                }
+            }
+        );
+
+        // Fetch the updated current order
+        const updatedOrder = await Order.findById(orderId).populate('tailorId', 'shopName phone address');
+        
+        res.json({ message: 'Customer details updated successfully on all past orders', order: updatedOrder });
+
+    } catch (error) {
+        console.error('Update customer details error:', error);
+        res.status(500).json({ message: 'Error updating customer details', error: error.message });
+    }
+});
+
 // @desc    Create a new order
 // @route   POST /api/orders
 // @access  Private

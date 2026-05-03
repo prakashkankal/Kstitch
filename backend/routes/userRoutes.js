@@ -131,13 +131,19 @@ router.post('/google', async (req, res) => {
         let user = await User.findOne({ email });
 
         if (user) {
+            let updated = false;
             // If user exists but doesn't have googleId, link it
             if (!user.googleId) {
                 user.googleId = googleId;
                 // Optional: Update avatar if missing
                 if (!user.profilePhoto) user.profilePhoto = picture;
-                await user.save();
+                updated = true;
             }
+            if (!user.isVerified) {
+                user.isVerified = true;
+                updated = true;
+            }
+            if (updated) await user.save();
         } else {
             // Create new user
             user = await User.create({
@@ -145,6 +151,7 @@ router.post('/google', async (req, res) => {
                 email,
                 googleId,
                 profilePhoto: picture,
+                isVerified: true
                 // password is not required per schema change
             });
 
@@ -194,24 +201,28 @@ router.post('/login', async (req, res) => {
         // Find user by email
         const user = await User.findOne({ email });
 
-        if (user && (await user.matchPassword(password))) {
-            res.json({
-                _id: user._id,
-                name: user.name,
-                email: user.email,
-                phone: user.phone,
-                profilePhoto: user.profilePhoto,
-                bio: user.bio,
-                dateOfBirth: user.dateOfBirth,
-                gender: user.gender,
-                city: user.city,
-                country: user.country,
-                alternatePhone: user.alternatePhone,
-                token: generateToken(user._id)
-            });
-        } else {
-            res.status(401).json({ message: 'Invalid email or password' });
+        if (user) {
+            if (!user.password && user.googleId) {
+                return res.status(400).json({ message: 'This account was registered using Google. Please use "Sign in with Google".' });
+            }
+            if (await user.matchPassword(password)) {
+                return res.json({
+                    _id: user._id,
+                    name: user.name,
+                    email: user.email,
+                    phone: user.phone,
+                    profilePhoto: user.profilePhoto,
+                    bio: user.bio,
+                    dateOfBirth: user.dateOfBirth,
+                    gender: user.gender,
+                    city: user.city,
+                    country: user.country,
+                    alternatePhone: user.alternatePhone,
+                    token: generateToken(user._id)
+                });
+            }
         }
+        res.status(401).json({ message: 'Invalid email or password' });
     } catch (error) {
         console.error('Login error:', error);
         res.status(500).json({ message: 'Server error during login' });

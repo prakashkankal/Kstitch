@@ -6,8 +6,8 @@ import API_URL from '../../config/api';
 
 const NewOrder = () => {
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const draftId = searchParams.get('draftId'); // Get draft ID from URL
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [currentDraftId, setCurrentDraftId] = useState(searchParams.get('draftId'));
     const isManualBillMode = searchParams.get('mode') === 'manual-bill';
     const [orderEntryMode, setOrderEntryMode] = useState(isManualBillMode ? 'manual' : 'measurement');
 
@@ -101,11 +101,11 @@ const NewOrder = () => {
         if (tailorData) {
             fetchPresets();
             fetchPreviousCustomers();
-            if (draftId) {
-                fetchDraftOrder(draftId);
+            if (currentDraftId) {
+                fetchDraftOrder(currentDraftId);
             }
         }
-    }, [tailorData, draftId]);
+    }, [tailorData, currentDraftId]);
 
     const fetchDraftOrder = async (id) => {
         try {
@@ -168,9 +168,18 @@ const NewOrder = () => {
     }, []);
 
     // Save draft whenever state changes
+    useEffect(() => {
+        // Only auto-save if we have the minimum required fields
+        if (!customerInfo.customerName.trim() || !customerInfo.customerPhone.trim()) {
+            return;
+        }
 
+        const timer = setTimeout(() => {
+            saveDraft(true); // pass true for silent autosave
+        }, 2000);
 
-
+        return () => clearTimeout(timer);
+    }, [customerInfo, orderItems, orderEntryMode, manualPaymentData]);
 
     const fetchPresets = async () => {
         try {
@@ -557,7 +566,7 @@ const NewOrder = () => {
         return orderItems.reduce((sum, item) => sum + calculateItemTotal(item), 0);
     };
 
-    const saveDraft = async () => {
+    const saveDraft = async (isAutoSave = false) => {
         // Minimal validation for draft: Must have Name and Phone to identify
         if (!customerInfo.customerName.trim() || !customerInfo.customerPhone.trim()) {
             return; // Discard empty/unidentifiable drafts
@@ -597,14 +606,19 @@ const NewOrder = () => {
                 isManualBill: orderEntryMode === 'manual'
             };
 
-            if (draftId) {
+            if (currentDraftId) {
                 // Update existing draft
-                await axios.put(`${API_URL}/api/orders/${draftId}`, draftData);
+                await axios.put(`${API_URL}/api/orders/${currentDraftId}`, draftData);
             } else {
                 // Create new draft
-                await axios.post(`${API_URL}/api/orders`, draftData);
+                const response = await axios.post(`${API_URL}/api/orders`, draftData);
+                setCurrentDraftId(response.data._id);
+                // Update URL to include draftId so refresh keeps the draft
+                const newParams = new URLSearchParams(searchParams);
+                newParams.set('draftId', response.data._id);
+                setSearchParams(newParams, { replace: true });
             }
-            console.log('Draft saved successfully');
+            if (!isAutoSave) console.log('Draft saved successfully');
         } catch (err) {
             console.error('Failed to save draft:', err);
             // We don't block navigation on draft save failure
@@ -745,59 +759,9 @@ const NewOrder = () => {
             console.log('Creating/Updating multi-item order:', orderData);
 
             let response;
-            if (draftId) {
-                // Update Draft -> Real Order
-                // Ensure status is overwritten to Created
-                // Using PUT
-                response = await axios.put(`${API_URL}/api/orders/${draftId}`, {
-                    ...orderData,
-                    status: 'Order Created'
-                });
-
-                // Response from PUT is just the order object, wrapping it to match POST structure expected below if needed
-                // But wait, the POST response returns { ...order, invoice: ..., invoiceLink: ... }
-                // My PUT only returns updatedOrder.
-                // I need to generate invoice info again if I use PUT.
-                // OR... I can just POST a new order and delete the draft? 
-                // No, I added PUT support. I should update the PUT to return invoice info too? 
-                // Or I can just fetch it? 
-
-                // Let's modify the frontend to handle the PUT response.
-                // The PUT returns `updatedOrder`.
-                // It does NOT return `invoice`, `whatsappLink`.
-                // I might need to make a separate call or update backend PUT to return these.
-                // Actually, for simplicity and robustness (invoice generation logic is in POST), 
-                // let's stick to: If draft, update it using PUT, but we also want to TRIGGER invoice generation.
-                // My PUT backend doesn't trigger invoice generation currently.
-
-                // REVISION: The cleanest way without duplicating backend logic is:
-                // If it's a DRAFT, DELETE IT and POST NEW.
-                // Wait, user might have shared the draft ID? Unlikely.
-                // Deleting draft and POSTing new guarantees a fresh Invoice # and fresh logic.
-                // But wait, creating a NEW order gives a NEW ID.
-                // If I want to keep the ID, I must use PUT.
-                // Does the user care if ID changes? "Draft" usually implies temporary.
-                // When "Confirmed", it gets a real Order ID? Or keeps Draft ID?
-                // Usually Draft ID becomes Order ID.
-                // So I MUST use PUT.
-
-                // I will assume for now I don't get the invoice link immediately on PUT (unless I update backend again).
-                // I will just navigate to success modal.
-                // Wait, success modal needs `invoiceLink`.
-                // I should update backend PUT to generate invoice if status changes to 'Order Created'.
-                // But that's complicated to add now.
-
-                // Quick fix: After PUT, call the invoice endpoint to get/ensure invoice exists? 
-                // Or just use POST and delete old draft. 
-                // "The draft order should be open in new order page... show as draft... create new order... draft order detail should not be visible it should be fresh order"
-                // This implies conversion.
-
-                // Let's use POST (new order) and DELETE draft.
-                // This ensures clean state.
-
+            if (currentDraftId) {
                 response = await axios.post(`${API_URL}/api/orders`, orderData);
-                // Delete the draft
-                await axios.delete(`${API_URL}/api/orders/${draftId}`);
+                await axios.delete(`${API_URL}/api/orders/${currentDraftId}`);
             } else {
                 response = await axios.post(`${API_URL}/api/orders`, orderData);
             }
@@ -1053,21 +1017,11 @@ const NewOrder = () => {
                                                 id="dueDate"
                                                 name="dueDate"
                                                 value={customerInfo.dueDate}
-                                                onChange={(e) => {
-                                                    let value = e.target.value.replace(/\D/g, '');
-                                                    if (value.length > 2) {
-                                                        value = value.slice(0, 2) + '/' + value.slice(2);
-                                                    }
-                                                    if (value.length > 5) {
-                                                        value = value.slice(0, 5) + '/' + value.slice(5);
-                                                    }
-                                                    if (value.length > 10) value = value.slice(0, 10);
-                                                    setCustomerInfo(prev => ({ ...prev, dueDate: value }));
-                                                }}
-                                                maxLength="10"
+                                                readOnly
+                                                onClick={() => dateInputRef.current.showPicker()}
                                                 required
                                                 placeholder="DD/MM/YYYY"
-                                                className="w-full pl-4 pr-12 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#6b4423] focus:border-transparent"
+                                                className="w-full pl-4 pr-12 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#6b4423] focus:border-transparent cursor-pointer"
                                             />
                                             <button
                                                 type="button"
@@ -1306,6 +1260,8 @@ const NewOrder = () => {
                                                                     </label>
                                                                     <input
                                                                         type="text"
+                                                                        inputMode="decimal"
+                                                                        pattern="[0-9]*"
                                                                         value={item.measurements[field.name] || ''}
                                                                         onChange={(e) => handleMeasurementChange(itemIndex, field.name, e.target.value)}
                                                                         required={field.required}
@@ -1497,17 +1453,10 @@ const NewOrder = () => {
                                                 <input
                                                     type="text"
                                                     value={manualPaymentData.payLaterDate}
-                                                    onChange={(e) => {
-                                                        let value = e.target.value.replace(/\D/g, '');
-                                                        if (value.length > 2) value = `${value.slice(0, 2)}/${value.slice(2)}`;
-                                                        if (value.length > 5) value = `${value.slice(0, 5)}/${value.slice(5)}`;
-                                                        if (value.length > 10) value = value.slice(0, 10);
-                                                        setManualPaymentData(prev => ({ ...prev, payLaterDate: value }));
-                                                        setManualPaymentErrors(prev => ({ ...prev, payLaterDate: '' }));
-                                                    }}
+                                                    readOnly
+                                                    onClick={() => manualPayLaterDateRef.current?.showPicker()}
                                                     placeholder="DD/MM/YYYY"
-                                                    maxLength={10}
-                                                    className={`w-full pl-4 pr-12 py-2.5 bg-slate-50 border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 ${manualPaymentErrors.payLaterDate ? 'border-red-400' : 'border-slate-300'}`}
+                                                    className={`w-full pl-4 pr-12 py-2.5 bg-slate-50 border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer ${manualPaymentErrors.payLaterDate ? 'border-red-400' : 'border-slate-300'}`}
                                                 />
                                                 <button
                                                     type="button"
@@ -1718,6 +1667,17 @@ const NewOrder = () => {
                                     Send Text Invoice on WhatsApp
                                 </a>
                             )}
+
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowInvoiceModal(false);
+                                    navigate('/dashboard');
+                                }}
+                                className="w-full py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-all mb-3"
+                            >
+                                Skip Invoice
+                            </button>
 
                             <button
                                 type="button"

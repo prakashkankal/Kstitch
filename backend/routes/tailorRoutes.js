@@ -149,6 +149,10 @@ router.post('/login', async (req, res) => {
             return res.status(401).json({ message: 'Invalid email or password' });
         }
 
+        if (!tailor.password && tailor.googleId) {
+            return res.status(400).json({ message: 'This account was registered using Google. Please use "Sign in with Google".' });
+        }
+
         console.log('Stored password hash length:', tailor.password?.length);
         console.log('Stored password starts with $2b$:', tailor.password?.startsWith('$2b$'));
         console.log('Plain password for comparison:', password);

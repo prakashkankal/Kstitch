@@ -73,6 +73,7 @@ tailorSchema.pre('save', async function () {
 
 // Method to compare password for login
 tailorSchema.methods.matchPassword = async function (enteredPassword) {
+    if (!this.password) return false;
     return await bcrypt.compare(enteredPassword, this.password);
 };
 

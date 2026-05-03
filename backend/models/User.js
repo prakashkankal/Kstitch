@@ -86,6 +86,7 @@ userSchema.pre('save', async function () {
 
 // Method to compare password for login
 userSchema.methods.matchPassword = async function (enteredPassword) {
+    if (!this.password) return false;
     return await bcrypt.compare(enteredPassword, this.password);
 };
 

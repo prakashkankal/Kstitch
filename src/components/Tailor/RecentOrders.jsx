@@ -43,11 +43,11 @@ const RecentOrders = ({ tailorId }) => {
 
             // Filter logic: Keep orders with pending payment OR not delivered yet
             const filteredOrders = allOrders.filter(order => {
-                // Manual bills should not appear in Recent tab
-                if (order.isManualBill) return false;
-
                 // Always show drafts
                 if (order.status === 'Draft') return true;
+
+                // Manual bills should not appear in Recent tab
+                if (order.isManualBill) return false;
 
                 // Show if not delivered yet
                 if (order.status !== 'Delivered') return true;
@@ -297,8 +297,8 @@ const RecentOrders = ({ tailorId }) => {
     const getRecentStatusMeta = (order) => {
         const paymentInfo = getPaymentStatusInfo(order);
 
-        // Highest priority: if any payment is pending, show this as badge status.
-        if (paymentInfo && paymentInfo.hasPaymentDue) {
+        // If delivered but payment is remaining, show Payment Remaining in red
+        if (order.status === 'Delivered' && paymentInfo && paymentInfo.hasPaymentDue) {
             return {
                 label: 'Payment Remaining',
                 className: 'bg-red-100 text-red-700 border border-red-300'
@@ -307,11 +307,11 @@ const RecentOrders = ({ tailorId }) => {
 
         switch (order.status) {
             case 'Order Created':
-                return { label: 'Cutting', className: getStatusBadge(order.status) };
+                return { label: 'Order Created', className: 'bg-gray-100 text-gray-700 border border-gray-300' };
             case 'Cutting Completed':
-                return { label: 'Cutting Done', className: getStatusBadge(order.status) };
+                return { label: 'Cutting Done', className: 'bg-yellow-100 text-yellow-700 border border-yellow-300' };
             case 'Order Completed':
-                return { label: 'Order Complete', className: getStatusBadge(order.status) };
+                return { label: 'Order Done', className: 'bg-green-100 text-green-700 border border-green-300' };
             case 'Payment Completed':
                 return { label: 'Payment Completed', className: getStatusBadge(order.status) };
             case 'Delivered':
