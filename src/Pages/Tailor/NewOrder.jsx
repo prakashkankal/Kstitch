@@ -1261,12 +1261,12 @@ const NewOrder = () => {
                                                                     <input
                                                                         type="text"
                                                                         inputMode="decimal"
-                                                                        pattern="[0-9]*"
+                                                                        pattern="[0-9]*\.?[0-9]*"
                                                                         value={item.measurements[field.name] || ''}
                                                                         onChange={(e) => handleMeasurementChange(itemIndex, field.name, e.target.value)}
                                                                         required={field.required}
                                                                         className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6b4423]"
-                                                                        placeholder={`e.g., 38`}
+                                                                        placeholder={`e.g., 38.5`}
                                                                     />
                                                                 </div>
                                                             ))}

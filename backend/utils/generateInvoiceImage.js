@@ -1,6 +1,13 @@
-import { createCanvas } from 'canvas';
-
 export const generateInvoiceImage = async (order, tailor) => {
+    let createCanvas;
+    try {
+        const canvasModule = await import('canvas');
+        createCanvas = canvasModule.createCanvas;
+    } catch (error) {
+        console.warn('Canvas package not installed. Returning a fallback transparent 1x1 PNG buffer.');
+        return Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+    }
+
     const width = 800;
     const padding = 40;
 

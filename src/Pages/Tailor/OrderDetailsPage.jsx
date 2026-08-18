@@ -1445,7 +1445,7 @@ const OrderDetailsPage = () => {
                                                                             <input
                                                                                 type="text"
                                                                                 inputMode="decimal"
-                                                                                pattern="[0-9]*"
+                                                                                pattern="[0-9]*\.?[0-9]*"
                                                                                 value={value}
                                                                                 onClick={(e) => e.stopPropagation()}
                                                                                 onChange={(e) => handleOrderItemMeasurementChange(index, 'measurements', key, e.target.value)}
@@ -1471,7 +1471,7 @@ const OrderDetailsPage = () => {
                                                                                 <input
                                                                                     type="text"
                                                                                     inputMode="decimal"
-                                                                                    pattern="[0-9]*"
+                                                                                    pattern="[0-9]*\.?[0-9]*"
                                                                                     value={value}
                                                                                     onClick={(e) => e.stopPropagation()}
                                                                                     onChange={(e) => handleOrderItemMeasurementChange(index, 'extraMeasurements', key, e.target.value)}
@@ -1508,7 +1508,7 @@ const OrderDetailsPage = () => {
                                                     <input
                                                         type="text"
                                                         inputMode="decimal"
-                                                        pattern="[0-9]*"
+                                                        pattern="[0-9]*\.?[0-9]*"
                                                         value={value}
                                                         onChange={(e) => handleLegacyMeasurementChange(key, e.target.value)}
                                                         className="w-full text-base font-bold text-slate-800 bg-transparent border-b border-amber-200 focus:border-amber-500 focus:outline-none"
