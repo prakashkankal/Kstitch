@@ -146,7 +146,19 @@ router.get('/:tailorId', async (req, res) => {
             query.status = { $nin: statusesToExclude };
         }
         if (customerPhone) {
-            query.customerPhone = customerPhone;
+            const rawPhone = String(customerPhone).trim();
+            const normalizedPhone = rawPhone.replace(/\D/g, '');
+            if (normalizedPhone) {
+                query.$or = [
+                    { customerPhone: rawPhone },
+                    { customerPhone: normalizedPhone },
+                    { customerPhone: `+${normalizedPhone}` },
+                    { customerPhone: `91${normalizedPhone}` },
+                    { customerPhone: `0${normalizedPhone}` }
+                ];
+            } else {
+                query.customerPhone = rawPhone;
+            }
         }
 
         const orders = await Order.find(query)

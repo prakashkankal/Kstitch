@@ -1,5 +1,6 @@
 import express from 'express';
 import dotenv from 'dotenv';
+// Server initialization - updated invoice generation
 import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';

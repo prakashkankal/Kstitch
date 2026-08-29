@@ -13,6 +13,7 @@ import NewOrder from '../../Pages/Tailor/NewOrder';
 import OrderDetailsPage from '../../Pages/Tailor/OrderDetailsPage';
 import TailorCustomerDetails from '../../Pages/Tailor/TailorCustomerDetails';
 import MeasurementPresets from '../../Pages/Tailor/MeasurementPresets';
+import InvoiceCustomizer from '../../Pages/Tailor/InvoiceCustomizer';
 import TailorNearMe from '../../Pages/Tailor/TailorNearMe';
 import Login from '../../Pages/Login';
 import UserRegistration from '../../Pages/UserRegistration';
@@ -171,6 +172,16 @@ const AnimatedRoutes = () => {
                 <Route path="/dashboard/presets" element={
                     <ProtectedTailorRoute>
                         <MeasurementPresets />
+                    </ProtectedTailorRoute>
+                } />
+                <Route path="/dashboard/invoice-customizer" element={
+                    <ProtectedTailorRoute>
+                        <InvoiceCustomizer />
+                    </ProtectedTailorRoute>
+                } />
+                <Route path="/dashboard/invoicecostomizer" element={
+                    <ProtectedTailorRoute>
+                        <InvoiceCustomizer />
                     </ProtectedTailorRoute>
                 } />
                 <Route path="/dashboard/settings" element={

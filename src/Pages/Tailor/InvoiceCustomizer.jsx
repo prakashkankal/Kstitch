@@ -1,0 +1,162 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import API_URL from '../../config/api';
+
+const ENGLISH_TEMPLATE = `Hi {customerName},
+
+Thank you for choosing {shopName}. We’re excited to let you know that your order has been successfully placed and is now being prepared.`;
+
+const MARATHI_TEMPLATE = `नमस्कार {customerName},
+
+{shopName} निवडल्याबद्दल धन्यवाद. आम्हाला आनंद आहे की तुमचा ऑर्डर यशस्वीपणे नोंदला गेला आहे आणि आता तयार होत आहे.`;
+
+const PRESET_OPTIONS = [
+  { id: 'english', label: 'Preset 1 - English', value: ENGLISH_TEMPLATE },
+  { id: 'marathi', label: 'Preset 2 - Marathi', value: MARATHI_TEMPLATE }
+];
+
+const InvoiceCustomizer = () => {
+  const navigate = useNavigate();
+  const [tailorData, setTailorData] = useState(null);
+  const [template, setTemplate] = useState(ENGLISH_TEMPLATE);
+  const [selectedPreset, setSelectedPreset] = useState('english');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const userInfo = localStorage.getItem('userInfo');
+    if (!userInfo) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userInfo);
+      if (user.role !== 'tailor' && user.userType !== 'tailor') {
+        navigate('/');
+        return;
+      }
+      setTailorData(user);
+      const savedTemplate = user.invoiceMessageTemplate || ENGLISH_TEMPLATE;
+      setTemplate(savedTemplate);
+      if (savedTemplate === ENGLISH_TEMPLATE) setSelectedPreset('english');
+      else if (savedTemplate === MARATHI_TEMPLATE) setSelectedPreset('marathi');
+      else setSelectedPreset('english');
+    } catch (error) {
+      console.error('Error parsing user data:', error);
+      navigate('/login');
+    }
+  }, [navigate]);
+
+  const applyPreset = (presetId) => {
+    const preset = PRESET_OPTIONS.find((option) => option.id === presetId);
+    if (!preset) return;
+    setSelectedPreset(presetId);
+    setTemplate(preset.value || (template || ENGLISH_TEMPLATE));
+  };
+
+  const handleSave = async () => {
+    if (!tailorData?.email) return;
+
+    try {
+      setSaving(true);
+      const { data } = await axios.put(`${API_URL}/api/tailors/update-profile`, {
+        email: tailorData.email,
+        invoiceMessageTemplate: template
+      });
+
+      const updatedUser = { ...tailorData, ...data, invoiceMessageTemplate: data.invoiceMessageTemplate || template };
+      localStorage.setItem('userInfo', JSON.stringify(updatedUser));
+      setTailorData(updatedUser);
+      alert('WhatsApp message template saved successfully');
+    } catch (error) {
+      console.error('Error saving invoice template:', error);
+      alert(error.response?.data?.message || 'Failed to save template');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f5f5f0] px-4 py-6 md:px-8">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#8b5a3c]">Tailor settings</p>
+            <h1 className="mt-2 text-3xl font-bold text-slate-800">WhatsApp Invoice Message</h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-[#6b4423] hover:text-[#6b4423]"
+          >
+            Back
+          </button>
+        </div>
+
+        <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+          <div className="mb-4">
+            <h2 className="text-xl font-bold text-slate-800">Custom WhatsApp message</h2>
+          </div>
+
+          <div className="mb-4 flex flex-wrap gap-3">
+            {PRESET_OPTIONS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyPreset(preset.id)}
+                className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${
+                  selectedPreset === preset.id
+                    ? 'border-[#6b4423] bg-[#6b4423] text-white shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-[#6b4423] hover:text-[#6b4423]'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="mb-4 rounded-2xl border border-dashed border-[#d7c3b1] bg-[#faf4ef] px-4 py-3 text-xs text-slate-600">
+            <div className="font-semibold text-slate-700 mb-2">Automatically appended to every message</div>
+            <div>Order ID: {'{orderId}'}</div>
+            <div>Due Date: {'{dueDate}'}</div>
+            <div>Total Amount: ₹{'{totalAmount}'}</div>
+            <div>Advance Paid: ₹{'{advanceAmount}'}</div>
+            <div>Balance Due: ₹{'{balanceDue}'}</div>
+          </div>
+
+          <textarea
+            value={template}
+            onChange={(e) => setTemplate(e.target.value)}
+            rows={12}
+            placeholder="Type your custom message here..."
+            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none focus:border-[#6b4423] focus:bg-white resize-none"
+          />
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPreset('english');
+                setTemplate(ENGLISH_TEMPLATE);
+              }}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-[#6b4423] hover:text-[#6b4423]"
+            >
+              Reset to default
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="rounded-xl bg-[#6b4423] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#573619] disabled:opacity-60"
+            >
+              {saving ? 'Saving...' : 'Save template'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default InvoiceCustomizer;

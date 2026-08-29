@@ -12,6 +12,8 @@ export const getNextInvoiceNumber = async () => {
     return `KST-INV-${seq}`;
 };
 
+export const DEFAULT_INVOICE_MESSAGE_TEMPLATE = `Hi {customerName},\n\nThank you for choosing {shopName}. We are happy to help with your order.\nPlease check the final fitting details and payment schedule.\nWe look forward to serving you.`;
+
 export const buildInvoiceMessage = ({ invoice, order, tailor, invoiceLink }) => {
     const dueDate = order?.dueDate
         ? new Date(order.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -21,34 +23,56 @@ export const buildInvoiceMessage = ({ invoice, order, tailor, invoiceLink }) => 
     const advanceAmount = Number(invoice.advanceAmount || 0).toFixed(2);
     const discountAmount = Number(invoice.discount || 0).toFixed(2);
     const balanceDue = Number(invoice.dueAmount || 0).toFixed(2);
+    const orderId = order?._id ? order._id.toString().slice(-6).toUpperCase() : 'N/A';
+    const shopName = tailor?.shopName || tailor?.name || 'KStitch';
+    const tailorName = tailor?.name || 'Tailor';
+    const customerName = invoice?.customerName || order?.customerName || 'Customer';
+    const isMarathi = (tailor?.invoiceMessageTemplate || '').includes('नमस्कार') || (tailor?.invoiceMessageTemplate || '').includes('धन्यवाद');
 
-    let messageBody = `Dear ${invoice.customerName},\n\n` +
-        `Thank you for choosing our tailoring services. Your order has been successfully created and the details are as follows:\n\n` +
-        `Order ID: ${order._id.toString().slice(-6).toUpperCase()}\n` +
-        `Order Status: ${order.status || 'Order Created'}\n` +
-        `Due Date: ${dueDate}\n\n` +
-        `Payment Summary:\n` +
-        `Total Amount: ₹${totalAmount}\n` +
-        (Number(discountAmount) > 0 ? `Discount: ₹${discountAmount}\n` : '') +
-        `Advance Paid: ₹${advanceAmount}\n` +
-        `Balance Due: ₹${balanceDue}\n\n` +
-        `Kindly ensure the remaining balance is paid on or before the delivery date. If you have any questions regarding your order, feel free to contact us using the details below.\n\n`;
+    const customTemplate = tailor?.invoiceMessageTemplate && tailor.invoiceMessageTemplate.trim()
+        ? tailor.invoiceMessageTemplate
+        : DEFAULT_INVOICE_MESSAGE_TEMPLATE;
 
-    if (order.isGuest) {
-        messageBody += `*Track your order:* Sign up on KStitch using your mobile number (${order.customerPhone}) to track your order live!\nVisit: https://kstitch-teilor.vercel.app\n\n`;
-    }
+    const summaryText = [
+        `Order ID: ${orderId}`,
+        `Due Date: ${dueDate}`,
+        `Total Amount: ₹${totalAmount}`,
+        `Advance Paid: ₹${advanceAmount}`,
+        `Balance Due: ₹${balanceDue}`
+    ].join('\n');
 
-    if (invoiceLink) {
-        messageBody += `*View Invoice:* ${invoiceLink}\n\n`;
-    }
+    const footerText = isMarathi
+        ? `${shopName}\nटेलर: ${tailorName}\nमोबाइल: ${tailor?.phone || ''}\nधन्यवाद\nby Kstitch\nhttps://kstitch-teilor.vercel.app`
+        : `${shopName}\nTailor: ${tailorName}\nMobile: ${tailor?.phone || ''}\nThank you\nby Kstitch\nhttps://kstitch-teilor.vercel.app`;
 
-    messageBody += `Thank you for your trust and support.\n\n` +
-        `Best regards,\n` +
-        `${tailor?.shopName || tailor?.name || 'KStitch'}\n` +
-        `Contact: ${tailor?.phone || ''}\n\n` +
-        `Powered by KStitch`;
+    const replacements = {
+        customerName,
+        orderId,
+        dueDate,
+        totalAmount,
+        advanceAmount,
+        discountAmount,
+        balanceDue,
+        shopName,
+        tailorName,
+        shopPhone: tailor?.phone || '',
+        invoiceLink: invoiceLink || ''
+    };
 
-    return messageBody;
+    const messageBody = customTemplate.replace(/\{(\w+)\}/g, (_, key) => {
+        return replacements[key] !== undefined && replacements[key] !== null ? String(replacements[key]) : '';
+    }).trim();
+
+    const cleanedMessageBody = messageBody.replace(/\n{3,}/g, '\n\n').trim();
+    const formattedMessage = [
+        cleanedMessageBody,
+        '',
+        summaryText,
+        '',
+        footerText
+    ].filter(Boolean).join('\n\n');
+
+    return formattedMessage;
 };
 
 export const createInvoiceForOrder = async ({ order }) => {

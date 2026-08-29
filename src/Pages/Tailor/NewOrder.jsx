@@ -200,11 +200,16 @@ const NewOrder = () => {
     };
 
     // Silently fetch customer history for autofill
+    const normalizePhoneForLookup = (phone) => {
+        if (!phone) return '';
+        return String(phone).replace(/\D/g, '');
+    };
+
     const fetchCustomerHistory = async (phone) => {
-        if (!phone) return;
+        const normalizedPhone = normalizePhoneForLookup(phone);
+        if (!normalizedPhone) return;
         try {
-            // Use the new filter we added to get all orders for this customer phone
-            const { data } = await axios.get(`${API_URL}/api/orders/${tailorData._id}?customerPhone=${encodeURIComponent(phone)}&limit=50`);
+            const { data } = await axios.get(`${API_URL}/api/orders/${tailorData._id}?customerPhone=${encodeURIComponent(normalizedPhone)}&limit=50`);
             setPastOrders(data.orders || []);
         } catch (error) {
             console.error('Error fetching history:', error);
@@ -271,6 +276,15 @@ const NewOrder = () => {
             return newState;
         });
         setError('');
+
+        if (name === 'customerPhone') {
+            const normalized = normalizePhoneForLookup(value);
+            if (normalized) {
+                fetchCustomerHistory(normalized);
+            } else {
+                setPastOrders([]);
+            }
+        }
 
         if (name === 'customerName') {
             if (value.length > 0) {

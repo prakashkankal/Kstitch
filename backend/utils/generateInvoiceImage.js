@@ -156,7 +156,9 @@ export const generateInvoiceImage = async (order, tailor) => {
         ctx.fillText('Price/Unit', padding + 200, currentY + 60);
         ctx.fillStyle = '#333333';
         ctx.font = 'bold 14px Arial';
-        const uPrice = (item.totalPrice / (item.quantity || 1));
+        const itemTotal = Number(item.totalPrice ?? item.pricePerItem ?? order.price ?? 0);
+        const itemQty = Number(item.quantity || 1);
+        const uPrice = itemQty > 0 ? itemTotal / itemQty : itemTotal;
         ctx.fillText(`₹ ${uPrice.toFixed(2)}`, padding + 200, currentY + 75);
 
         // GST (Skip or empty)
@@ -174,7 +176,7 @@ export const generateInvoiceImage = async (order, tailor) => {
         ctx.fillText('Amount', width - padding - 20, currentY + 60);
         ctx.fillStyle = '#333333';
         ctx.font = 'bold 14px Arial';
-        ctx.fillText(`₹ ${item.totalPrice.toFixed(2)}`, width - padding - 20, currentY + 75);
+        ctx.fillText(`₹ ${itemTotal.toFixed(2)}`, width - padding - 20, currentY + 75);
 
         currentY += 100; // Spacing
     });

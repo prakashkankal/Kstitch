@@ -272,7 +272,7 @@ router.put('/upload-banner-image', async (req, res) => {
 // @access  Private
 router.put('/update-profile', async (req, res) => {
     try {
-        const { email, name, shopName, phone, specialization, address, businessHours, location, bio, services } = req.body;
+        const { email, name, shopName, phone, specialization, address, businessHours, location, bio, services, invoiceMessageTemplate } = req.body;
 
         if (!email) {
             return res.status(400).json({ message: 'Email is required' });
@@ -292,6 +292,10 @@ router.put('/update-profile', async (req, res) => {
         // Handle bio explicitly (allow empty string)
         if (bio !== undefined) {
             updateData.bio = bio;
+        }
+
+        if (invoiceMessageTemplate !== undefined) {
+            updateData.invoiceMessageTemplate = invoiceMessageTemplate;
         }
 
         // Find tailor and update profile
@@ -319,6 +323,7 @@ router.put('/update-profile', async (req, res) => {
             location: tailor.location,
             businessHours: tailor.businessHours,
             services: tailor.services,
+            invoiceMessageTemplate: tailor.invoiceMessageTemplate,
             userType: 'tailor',
             message: 'Profile updated successfully'
         });
