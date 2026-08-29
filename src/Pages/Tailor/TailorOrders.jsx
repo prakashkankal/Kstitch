@@ -258,24 +258,60 @@ const TailorOrders = () => {
         return cleaned;
     };
 
-    const handleSendInvoice = (order) => {
+    const handleSendInvoice = async (order) => {
         if (!order?.customerPhone) return;
         const phone = formatPhoneNumber(order.customerPhone);
 
-        if (isImageInvoiceStatus(order.status)) {
-            const invoiceLink = getInvoiceImageLink(order._id);
-            const message = `Hello ${order.customerName},\n\n` +
-                `Your invoice image is ready.\n` +
-                `View invoice: ${invoiceLink}\n\n` +
-                `Thank you,\nKStitch`;
-            const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-            window.open(whatsappUrl, '_blank');
-            return;
+        try {
+            await navigator.clipboard.writeText(phone);
+            const toast = document.createElement('div');
+            toast.textContent = `📋 Phone copied: ${phone}`;
+            toast.className = 'fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-lg shadow-lg text-sm font-medium z-[9999] animate-fade-in';
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'transition-opacity');
+                setTimeout(() => document.body.removeChild(toast), 300);
+            }, 2000);
+        } catch (err) {
+            console.log('Clipboard copy failed:', err);
         }
 
-        const message = buildTextInvoiceMessage(order);
-        const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-        window.open(whatsappUrl, '_blank');
+        try {
+            const invoiceImageUrl = getInvoiceImageLink(order._id);
+            const response = await fetch(invoiceImageUrl);
+            const blob = await response.blob();
+
+            const fileName = `Invoice_${order._id.slice(-6).toUpperCase()}_${(order.customerName || 'Customer').replace(/\s+/g, '_')}.jpg`;
+            const file = new File([blob], fileName, { type: 'image/jpeg' });
+
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                try {
+                    await navigator.share({ files: [file] });
+                    return;
+                } catch (shareError) {
+                    if (shareError?.name !== 'AbortError') {
+                        throw shareError;
+                    }
+                }
+            }
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            await new Promise(resolve => setTimeout(resolve, 500));
+            window.open(`https://wa.me/${phone}`, '_blank');
+        } catch (error) {
+            console.error('Error sharing invoice image:', error);
+            const message = buildTextInvoiceMessage(order);
+            const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+        }
     };
 
     const handleViewInvoice = (order) => {

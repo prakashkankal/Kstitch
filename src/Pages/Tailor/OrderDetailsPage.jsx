@@ -159,30 +159,43 @@ const OrderDetailsPage = () => {
 
         const phone = formatPhoneNumber(orderData.customerPhone);
         const orderCode = orderData._id?.toString().slice(-6).toUpperCase() || '';
+        const dueDate = orderData?.dueDate
+            ? new Date(orderData.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+            : 'N/A';
         const totalAmount = Number(orderData.price || 0).toFixed(2);
         const advance = Number(orderData.advancePayment || 0).toFixed(2);
         const discountValue = Number(orderData.discountAmount ?? orderData.discount ?? 0).toFixed(2);
         const balance = Math.max(0, Number(orderData.price || 0) - Number(orderData.advancePayment || 0) - Number(orderData.discountAmount ?? orderData.discount ?? 0)).toFixed(2);
+        const shopName = tailorData?.shopName || 'KStitch';
+        const tailorName = tailorData?.name || 'Tailor';
+        const tailorPhone = tailorData?.phone || '';
+        const customerName = orderData.customerName || 'Customer';
 
-        // Tailor contact info
-        const tailorName = tailorData?.name || 'KStitch';
+        const customTemplate = tailorData?.orderCompletedMessageTemplate && tailorData.orderCompletedMessageTemplate.trim()
+            ? tailorData.orderCompletedMessageTemplate
+            : `Hi ${customerName},\n\nYour order is completed and ready for collection. We invite you to visit our shop at ${shopName} and collect your beautifully finished order at your convenience.\nWe are delighted to have completed your order with care and craftsmanship, and we look forward to welcoming you again for your next tailoring needs.`;
 
-        const message =
-            `*ORDER IS READY FOR DELIVERY*\n\n` +
-            `Dear ${orderData.customerName || 'Customer'},\n\n` +
-            `We are pleased to inform you that your order has been successfully completed and is now ready for pickup or delivery.\n\n` +
-            `Order Details:\n` +
-            `Order ID: ${orderCode}\n` +
-            `Status: Completed\n\n` +
-            `Payment Summary:\n` +
-            `Total Amount: ₹${totalAmount}\n` +
-            `Advance Paid: ₹${advance}\n` +
-            `Discount: ₹${discountValue}\n` +
-            `Balance Amount: ₹${balance}\n\n` +
-            `Kindly contact us at your earliest convenience to schedule the pickup or arrange delivery. We recommend collecting the order on or before the due date to avoid any inconvenience.\n\n` +
-            `Thank you for choosing our tailoring services. We appreciate your trust and look forward to serving you again.\n\n` +
-            `Regards,\n${tailorName}\n\n` +
-            `Powered by KStitch`;
+        const summaryText = [
+            `Order ID: ${orderCode}`,
+            `Due Date: ${dueDate}`,
+            `Total Amount: ₹${totalAmount}`,
+            `Advance Paid: ₹${advance}`,
+            `Balance Due: ₹${balance}`
+        ].join('\n');
+
+        const footerText = `${shopName}\nTailor: ${tailorName}\nMobile: ${tailorPhone}\nThank you\nby Kstitch\nhttps://kstitch-teilor.vercel.app`;
+
+        const message = customTemplate
+            .replace(/\{customerName\}/g, customerName)
+            .replace(/\{shopName\}/g, shopName)
+            .replace(/\{orderId\}/g, orderCode)
+            .replace(/\{dueDate\}/g, dueDate)
+            .replace(/\{totalAmount\}/g, totalAmount)
+            .replace(/\{advanceAmount\}/g, advance)
+            .replace(/\{balanceDue\}/g, balance)
+            .replace(/\{tailorName\}/g, tailorName)
+            .replace(/\{tailorPhone\}/g, tailorPhone)
+            + '\n\n' + summaryText + '\n\n' + footerText;
 
         const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
         window.open(whatsappUrl, '_blank');

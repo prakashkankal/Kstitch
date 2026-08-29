@@ -13,6 +13,7 @@ const tailorSchema = mongoose.Schema({
     bannerImage: { type: String, default: '' },
     bio: { type: String, default: '' },
     invoiceMessageTemplate: { type: String, default: '' },
+    orderCompletedMessageTemplate: { type: String, default: '' },
     specialization: { type: String, enum: ['men', 'women', 'kids', 'all'], default: 'all' },
     experience: { type: Number, required: true },
     services: { type: [String], default: [] },

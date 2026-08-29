@@ -174,6 +174,8 @@ router.post('/login', async (req, res) => {
                 address: tailor.address,
                 location: tailor.location,
                 businessHours: tailor.businessHours,
+                invoiceMessageTemplate: tailor.invoiceMessageTemplate,
+                orderCompletedMessageTemplate: tailor.orderCompletedMessageTemplate,
                 userType: 'tailor',
                 token: generateToken(tailor._id)
             });
@@ -272,7 +274,7 @@ router.put('/upload-banner-image', async (req, res) => {
 // @access  Private
 router.put('/update-profile', async (req, res) => {
     try {
-        const { email, name, shopName, phone, specialization, address, businessHours, location, bio, services, invoiceMessageTemplate } = req.body;
+        const { email, name, shopName, phone, specialization, address, businessHours, location, bio, services, invoiceMessageTemplate, orderCompletedMessageTemplate } = req.body;
 
         if (!email) {
             return res.status(400).json({ message: 'Email is required' });
@@ -296,6 +298,9 @@ router.put('/update-profile', async (req, res) => {
 
         if (invoiceMessageTemplate !== undefined) {
             updateData.invoiceMessageTemplate = invoiceMessageTemplate;
+        }
+        if (orderCompletedMessageTemplate !== undefined) {
+            updateData.orderCompletedMessageTemplate = orderCompletedMessageTemplate;
         }
 
         // Find tailor and update profile
@@ -324,6 +329,7 @@ router.put('/update-profile', async (req, res) => {
             businessHours: tailor.businessHours,
             services: tailor.services,
             invoiceMessageTemplate: tailor.invoiceMessageTemplate,
+            orderCompletedMessageTemplate: tailor.orderCompletedMessageTemplate,
             userType: 'tailor',
             message: 'Profile updated successfully'
         });
