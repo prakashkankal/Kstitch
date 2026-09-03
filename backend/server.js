@@ -45,6 +45,11 @@ app.use('/api/invoices', invoiceRoutes);
 app.use('/api/presets', presetRoutes);
 app.use('/api/posts', postRoutes);
 
+// Health check endpoint (for pinging & cold start detection)
+app.get('/api/health', (req, res) => {
+    res.status(200).json({ status: 'ok', timestamp: Date.now() });
+});
+
 // Serve static assets in production
 app.get('/', (req, res) => {
     res.send('API is running...');

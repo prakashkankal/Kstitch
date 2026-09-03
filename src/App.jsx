@@ -30,6 +30,8 @@ import CheckEmail from './Pages/Auth/CheckEmail'
 import VerifyOtp from './Pages/Auth/VerifyOtp'
 import Navbar from './components/Shared/Navbar'
 import BottomNav from './components/Shared/BottomNav'
+import ServerWakeupScreen from './components/Shared/ServerWakeupScreen'
+import useServerHealth from './hooks/useServerHealth'
 
 // Protected Route wrapper for tailor routes
 const ProtectedTailorRoute = ({ children }) => {
@@ -70,8 +72,20 @@ const HomePageWrapper = () => {
 };
 
 const App = () => {
+  const { isWakingUp, elapsedSeconds, isRetrying, manualRetry, bypass } = useServerHealth();
+
   return (
     <BrowserRouter>
+      {/* Cold Start / Server Wakeup Screen (Render Free Tier) */}
+      {isWakingUp && (
+        <ServerWakeupScreen 
+          elapsedSeconds={elapsedSeconds}
+          onRetry={manualRetry}
+          onBypass={bypass}
+          isRetrying={isRetrying}
+        />
+      )}
+
       <div className='w-full bg-linear-to-br from-indigo-50 via-purple-50 to-pink-50 min-h-screen text-slate-900 selection:bg-violet-500/30'>
 
         <Routes>
