@@ -102,11 +102,13 @@ router.delete('/:id', protect, async (req, res) => {
                             const publicId = `${folder}/${filename}`;
                             await cloudinary.uploader.destroy(publicId);
                         } else {
-                            // Legacy local file cleanup
+                            // Legacy local file cleanup - secure from directory traversal
                             const filename = imageUrl.split('/uploads/')[1];
                             if (filename) {
-                                const filePath = path.join(process.cwd(), 'uploads', filename);
-                                if (fs.existsSync(filePath)) {
+                                const safeFilename = path.basename(filename);
+                                const uploadsDir = path.resolve(process.cwd(), 'uploads');
+                                const filePath = path.join(uploadsDir, safeFilename);
+                                if (filePath.startsWith(uploadsDir) && fs.existsSync(filePath)) {
                                     fs.unlinkSync(filePath);
                                 }
                             }

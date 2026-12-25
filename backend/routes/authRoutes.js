@@ -405,9 +405,12 @@ router.post('/verify-otp', async (req, res) => {
             return res.status(400).json({ message: 'Email and OTP are required' });
         }
 
+        const cleanEmail = String(email).trim().toLowerCase();
+        const cleanOtp = String(otp).trim();
+
         let user = await Tailor.findOne({
-            email,
-            verificationToken: otp,
+            email: cleanEmail,
+            verificationToken: cleanOtp,
             verificationTokenExpire: { $gt: Date.now() }
         });
 
@@ -415,8 +418,8 @@ router.post('/verify-otp', async (req, res) => {
 
         if (!user) {
             user = await User.findOne({
-                email,
-                verificationToken: otp,
+                email: cleanEmail,
+                verificationToken: cleanOtp,
                 verificationTokenExpire: { $gt: Date.now() }
             });
             userType = 'customer';

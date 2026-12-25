@@ -187,20 +187,22 @@ const ProfileModal = ({ isOpen, onClose, tailorData, onUpdate }) => {
         setUploadMessage('');
 
         try {
+            const userInfo = JSON.parse(localStorage.getItem('userInfo')) || tailorData;
+            const token = userInfo?.token || tailorData?.token;
+            const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+
             // First, upload shop image if changed
             if (imageChanged && imagePreview) {
                 await axios.put(`${API_URL}/api/tailors/upload-image`, {
-                    email: tailorData.email,
                     shopImage: imagePreview
-                });
+                }, config);
             }
 
             // Upload banner image if changed
             if (bannerChanged && bannerPreview) {
                 await axios.put(`${API_URL}/api/tailors/upload-banner-image`, {
-                    email: tailorData.email,
                     bannerImage: bannerPreview
-                });
+                }, config);
             }
 
             // Then, update profile
@@ -221,7 +223,7 @@ const ProfileModal = ({ isOpen, onClose, tailorData, onUpdate }) => {
                 location: shopLocation,
                 businessHours: businessHours,
                 services: profileForm.services
-            });
+            }, config);
 
             const updatedUser = {
                 ...tailorData,

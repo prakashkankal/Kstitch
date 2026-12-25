@@ -733,18 +733,29 @@ router.put('/:orderId', async (req, res) => {
     }
 });
 
-// @desc    Delete an order
+// @desc    Delete an order (drafts or cancelled orders only)
 // @route   DELETE /api/orders/:orderId
 // @access  Private
 router.delete('/:orderId', async (req, res) => {
     try {
         const { orderId } = req.params;
 
-        const order = await Order.findByIdAndDelete(orderId);
+        if (!mongoose.Types.ObjectId.isValid(orderId)) {
+            return res.status(400).json({ message: 'Invalid order ID format' });
+        }
+
+        const order = await Order.findById(orderId);
 
         if (!order) {
             return res.status(404).json({ message: 'Order not found' });
         }
+
+        // Safety constraint: Prevent arbitrary deletion of active, completed or delivered orders
+        if (order.status !== 'Draft' && order.status !== 'Cancelled') {
+            return res.status(400).json({ message: 'Only Draft or Cancelled orders can be deleted' });
+        }
+
+        await Order.findByIdAndDelete(orderId);
 
         res.json({ message: 'Order deleted successfully' });
     } catch (error) {

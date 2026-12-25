@@ -8,6 +8,7 @@ import Post from '../models/Post.js';
 import crypto from 'crypto';
 import sendEmail from '../utils/sendEmail.js';
 import { compressBase64 } from '../utils/imageCompressor.js';
+import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -41,11 +42,8 @@ router.post('/register', async (req, res) => {
         // Check if user exists in the users collection
         const userExists = await User.findOne({ email });
 
-        // If user exists, delete them from users collection (upgrading to tailor)
         if (userExists) {
-            console.log(`User upgrading to tailor - email: ${email}`);
-            await User.deleteOne({ email });
-            console.log(`User with email ${email} has been upgraded to tailor and removed from users collection`);
+            return res.status(400).json({ message: 'An account with this email already exists as a customer. Please log in first.' });
         }
 
         console.log('Creating tailor - password length:', password?.length);
@@ -191,20 +189,21 @@ router.post('/login', async (req, res) => {
 // @desc    Upload shop image
 // @route   PUT /api/tailors/upload-image
 // @access  Private
-router.put('/upload-image', async (req, res) => {
+router.put('/upload-image', protect, async (req, res) => {
     try {
-        const { email, shopImage } = req.body;
+        const { shopImage } = req.body;
+        const tailorId = req.user._id;
 
-        if (!email || !shopImage) {
-            return res.status(400).json({ message: 'Email and image are required' });
+        if (!shopImage) {
+            return res.status(400).json({ message: 'Image is required' });
         }
 
         // Compress image
         const compressedImage = await compressBase64(shopImage, 600); // 600px width for profile is sufficient
 
         // Find tailor and update shop image
-        const tailor = await Tailor.findOneAndUpdate(
-            { email },
+        const tailor = await Tailor.findByIdAndUpdate(
+            tailorId,
             { shopImage: compressedImage },
             { new: true }
         ).select('-password');
@@ -231,20 +230,21 @@ router.put('/upload-image', async (req, res) => {
 // @desc    Upload banner image
 // @route   PUT /api/tailors/upload-banner-image
 // @access  Private
-router.put('/upload-banner-image', async (req, res) => {
+router.put('/upload-banner-image', protect, async (req, res) => {
     try {
-        const { email, bannerImage } = req.body;
+        const { bannerImage } = req.body;
+        const tailorId = req.user._id;
 
-        if (!email || !bannerImage) {
-            return res.status(400).json({ message: 'Email and banner image are required' });
+        if (!bannerImage) {
+            return res.status(400).json({ message: 'Banner image is required' });
         }
 
         // Compress banner image
         const compressedBanner = await compressBase64(bannerImage, 1200); // 1200px width for banner
 
         // Find tailor and update banner image
-        const tailor = await Tailor.findOneAndUpdate(
-            { email },
+        const tailor = await Tailor.findByIdAndUpdate(
+            tailorId,
             { bannerImage: compressedBanner },
             { new: true }
         ).select('-password');
@@ -272,13 +272,10 @@ router.put('/upload-banner-image', async (req, res) => {
 // @desc    Update tailor profile
 // @route   PUT /api/tailors/update-profile
 // @access  Private
-router.put('/update-profile', async (req, res) => {
+router.put('/update-profile', protect, async (req, res) => {
     try {
-        const { email, name, shopName, phone, specialization, address, businessHours, location, bio, services, invoiceMessageTemplate, orderCompletedMessageTemplate } = req.body;
-
-        if (!email) {
-            return res.status(400).json({ message: 'Email is required' });
-        }
+        const tailorId = req.user._id;
+        const { name, shopName, phone, specialization, address, businessHours, location, bio, services, invoiceMessageTemplate, orderCompletedMessageTemplate } = req.body;
 
         // Build update object
         const updateData = {};
@@ -304,8 +301,8 @@ router.put('/update-profile', async (req, res) => {
         }
 
         // Find tailor and update profile
-        const tailor = await Tailor.findOneAndUpdate(
-            { email },
+        const tailor = await Tailor.findByIdAndUpdate(
+            tailorId,
             updateData,
             { new: true, runValidators: true }
         ).select('-password');

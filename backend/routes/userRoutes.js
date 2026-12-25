@@ -58,14 +58,14 @@ router.post('/register', async (req, res) => {
 
         console.log('User created successfully:', user.email);
 
-        // NEW: Link existing guest orders to this user based on phone number
-        if (user.phone) {
+        // Link existing guest orders that match BOTH the verified email and phone number
+        if (user.phone && user.email) {
             try {
                 const linkResult = await Order.updateMany(
-                    { customerPhone: user.phone, isGuest: true },
+                    { customerPhone: user.phone, customerEmail: user.email, isGuest: true },
                     { customerId: user._id, isGuest: false }
                 );
-                console.log(`Linked ${linkResult.modifiedCount} guest orders to user ${user._id}`);
+                console.log(`Linked ${linkResult.modifiedCount} matching guest orders to user ${user._id}`);
             } catch (linkErr) {
                 console.error('Error linking guest orders on registration:', linkErr);
             }

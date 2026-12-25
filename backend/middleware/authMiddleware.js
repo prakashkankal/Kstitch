@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import Tailor from '../models/Tailor.js';
+import User from '../models/User.js';
 
 const protect = async (req, res, next) => {
     let token;
@@ -7,25 +8,27 @@ const protect = async (req, res, next) => {
     if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
         try {
             token = req.headers.authorization.split(' ')[1];
-
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-            req.user = await Tailor.findById(decoded.id).select('-password');
-            if (!req.user) {
-                // Try User model if not found in Tailor (though for posts, we expect Tailor)
-                // For now, strict check for Tailor
-                throw new Error('Not authorized, tailor not found');
+            let user = await Tailor.findById(decoded.id).select('-password');
+            if (!user) {
+                user = await User.findById(decoded.id).select('-password');
             }
 
-            next();
+            if (!user) {
+                return res.status(401).json({ message: 'Not authorized, account not found' });
+            }
+
+            req.user = user;
+            return next();
         } catch (error) {
-            console.error(error);
-            res.status(401).json({ message: 'Not authorized, token failed' });
+            console.error('Auth middleware error:', error.message);
+            return res.status(401).json({ message: 'Not authorized, token failed' });
         }
     }
 
     if (!token) {
-        res.status(401).json({ message: 'Not authorized, no token' });
+        return res.status(401).json({ message: 'Not authorized, no token provided' });
     }
 };
 

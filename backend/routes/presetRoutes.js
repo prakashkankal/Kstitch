@@ -127,6 +127,10 @@ router.delete('/:presetId', async (req, res) => {
             return res.status(404).json({ message: 'Preset not found' });
         }
 
+        if (preset.isDefault) {
+            return res.status(400).json({ message: 'Default presets cannot be deleted' });
+        }
+
         await MeasurementPreset.deleteOne({ _id: presetId });
 
         res.json({ message: 'Preset deleted successfully' });
