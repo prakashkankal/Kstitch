@@ -1,17 +1,187 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { AnimatePresence, motion, useMotionValue, useTransform } from 'framer-motion';
 import DashboardSidebar from '../../components/Tailor/DashboardSidebar';
 import API_URL from '../../config/api';
+import { closeAudioContext, playScissorCutSound, playSuccessSound, prepareAudioContext, stopScissorCutSound } from '../../utils/successSound';
+
+const CuttingSwipeButton = ({ disabled, onConfirm, resetKey }) => {
+    const trackRef = useRef(null);
+    const scissorAudioRef = useRef(null);
+    const swipeX = useMotionValue(0);
+    const scissorRotation = useTransform(swipeX, [0, 220], [0, 45]);
+    const labelOpacity = useTransform(swipeX, [0, 100], [1, 0]);
+    const trackFillWidth = useTransform(swipeX, distance => {
+        const trackWidth = trackRef.current?.clientWidth || 64;
+        return `${Math.min(trackWidth, 64 + distance)}px`;
+    });
+
+    useEffect(() => {
+        if (!disabled) {
+            swipeX.set(0);
+        }
+    }, [disabled, resetKey, swipeX]);
+
+    useEffect(() => {
+        const audio = new Audio('/sound/scissor-snip.wav');
+        audio.preload = 'auto';
+        scissorAudioRef.current = audio;
+
+        return () => {
+            audio.pause();
+            audio.currentTime = 0;
+            scissorAudioRef.current = null;
+        };
+    }, []);
+
+    const handleDragEnd = (_, info) => {
+        const trackWidth = trackRef.current?.getBoundingClientRect().width || 0;
+        const maxDrag = Math.max(0, trackWidth - 64);
+
+        if (info.offset.x >= maxDrag * 0.72) {
+            swipeX.set(maxDrag);
+            onConfirm();
+        } else {
+            swipeX.set(0);
+            stopScissorCutSound(scissorAudioRef);
+        }
+    };
+
+    const handleKeyDown = event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onConfirm();
+        }
+    };
+
+    return (
+        <div
+            ref={trackRef}
+            className="relative h-16 w-full overflow-hidden rounded-full border border-blue-200 bg-blue-100 md:min-w-[200px] md:flex-1"
+        >
+            <motion.div
+                className="absolute inset-y-0 left-0 rounded-full bg-blue-600"
+                style={{ width: trackFillWidth }}
+                aria-hidden="true"
+            />
+            <motion.span
+                className="pointer-events-none absolute inset-0 flex items-center justify-center px-16 text-center text-sm font-semibold text-blue-900"
+                style={{ opacity: labelOpacity }}
+            >
+                Slide right to mark cutting done
+            </motion.span>
+            <motion.button
+                type="button"
+                drag="x"
+                dragConstraints={trackRef}
+                dragElastic={0.04}
+                dragMomentum={false}
+                onDragStart={() => playScissorCutSound(scissorAudioRef)}
+                onDragEnd={handleDragEnd}
+                onKeyDown={handleKeyDown}
+                disabled={disabled}
+                aria-label="Slide right to mark cutting complete. Press Enter or Space to confirm."
+                style={{ x: swipeX }}
+                className="absolute left-1 top-1/2 z-10 flex h-14 w-14 -translate-y-1/2 touch-pan-y cursor-grab items-center justify-center rounded-full bg-white text-blue-700 shadow-md active:cursor-grabbing disabled:cursor-not-allowed"
+            >
+                <motion.svg
+                    className="h-7 w-7"
+                    style={{ rotate: scissorRotation }}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                >
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"
+                    />
+                </motion.svg>
+            </motion.button>
+        </div>
+    );
+};
+
+const CompletionSwipeButton = ({ disabled, onConfirm, label = 'Slide right to mark order complete' }) => {
+    const trackRef = useRef(null);
+    const swipeX = useMotionValue(0);
+    const labelOpacity = useTransform(swipeX, [0, 100], [1, 0]);
+    const trackFillWidth = useTransform(swipeX, distance => {
+        const trackWidth = trackRef.current?.clientWidth || 64;
+        return `${Math.min(trackWidth, 64 + distance)}px`;
+    });
+
+    useEffect(() => {
+        if (!disabled) swipeX.set(0);
+    }, [disabled, swipeX]);
+
+    const handleDragEnd = (_, info) => {
+        const trackWidth = trackRef.current?.getBoundingClientRect().width || 0;
+        const maxDrag = Math.max(0, trackWidth - 64);
+        if (info.offset.x >= maxDrag * 0.72) {
+            swipeX.set(maxDrag);
+            onConfirm();
+        } else {
+            swipeX.set(0);
+        }
+    };
+
+    const handleKeyDown = event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onConfirm();
+        }
+    };
+
+    return (
+        <div ref={trackRef} className="relative h-16 w-full overflow-hidden rounded-full border border-green-200 bg-green-100 md:min-w-[200px] md:flex-1">
+            <motion.div className="absolute inset-y-0 left-0 rounded-full bg-green-600" style={{ width: trackFillWidth }} aria-hidden="true" />
+            <motion.span className="pointer-events-none absolute inset-0 flex items-center justify-center px-16 text-center text-sm font-semibold text-green-900" style={{ opacity: labelOpacity }}>
+                {label}
+            </motion.span>
+            <motion.button
+                type="button"
+                drag="x"
+                dragConstraints={trackRef}
+                dragElastic={0.04}
+                dragMomentum={false}
+                onDragEnd={handleDragEnd}
+                onKeyDown={handleKeyDown}
+                disabled={disabled}
+                aria-label={`${label}. Press Enter or Space to continue.`}
+                style={{ x: swipeX }}
+                className="absolute left-1 top-1/2 z-10 flex h-14 w-14 -translate-y-1/2 touch-pan-y cursor-grab items-center justify-center rounded-full bg-white text-green-700 shadow-md active:cursor-grabbing disabled:cursor-not-allowed"
+            >
+                <svg
+                    className="h-9 w-9"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M5 12h14m-7-7 7 7-7 7" />
+                </svg>
+            </motion.button>
+        </div>
+    );
+};
 
 const OrderDetailsPage = () => {
     const { orderId } = useParams();
     const navigate = useNavigate();
     const dateInputRef = useRef(null);
+    const paymentAudioContextRef = useRef(null);
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [updatingStatus, setUpdatingStatus] = useState(false);
+    const [cuttingSwipeResetKey, setCuttingSwipeResetKey] = useState(0);
     const [editingNotes, setEditingNotes] = useState(false);
     const [notes, setNotes] = useState('');
     const [editingCustomer, setEditingCustomer] = useState(false);
@@ -32,13 +202,14 @@ const OrderDetailsPage = () => {
 
     // New Payment Flow State
     const [showPaymentSection, setShowPaymentSection] = useState(false);
+    const [paymentCompletionState, setPaymentCompletionState] = useState('idle');
     const [paymentData, setPaymentData] = useState({
         discountAmount: 0,
         payNowAmount: 0,
         paymentMode: '', // 'Pay Now' | 'Pay Later' | 'Partial' | '' (Select Mode)
         payLaterAmount: 0,
         payLaterDate: '',
-        cashPaymentMode: 'Cash' // Actual payment method (Cash, UPI, Card, Online)
+        cashPaymentMode: '' // Actual payment method (Cash, UPI, Card, Online)
     });
     const [paymentSummary, setPaymentSummary] = useState({
         grossAmount: 0,
@@ -61,6 +232,8 @@ const OrderDetailsPage = () => {
 
     // Completion Confirmation Modal State
     const [showCompletionModal, setShowCompletionModal] = useState(false);
+
+    useEffect(() => () => closeAudioContext(paymentAudioContextRef), []);
 
     const handleShareInvoice = async () => {
         if (!deliveryData || !order) return;
@@ -254,12 +427,28 @@ const OrderDetailsPage = () => {
 
     useEffect(() => {
         if (!order) return;
+        const remaining = Number(order.remainingAmount ?? Math.max(
+            0,
+            Number(order.price || 0) -
+            Number(order.advancePayment || 0) -
+            Number(order.discountAmount ?? order.discount ?? 0)
+        ));
         const shouldAutoShowPayment =
             order.status === 'Order Completed' &&
             !order.deliveredAt &&
-            order.paymentStatus !== 'paid';
+            order.paymentStatus !== 'paid' &&
+            remaining > 0;
         setShowPaymentSection(shouldAutoShowPayment);
-    }, [order?.status, order?.deliveredAt, order?.paymentStatus]);
+    }, [
+        order?.status,
+        order?.deliveredAt,
+        order?.paymentStatus,
+        order?.remainingAmount,
+        order?.price,
+        order?.advancePayment,
+        order?.discountAmount,
+        order?.discount
+    ]);
 
     // Recalculate final payment when discount changes
     useEffect(() => {
@@ -323,6 +512,9 @@ const OrderDetailsPage = () => {
         // Payment mode validation
         if (!paymentData.paymentMode || paymentData.paymentMode === '') {
             errors.paymentMode = 'Please select a payment mode';
+        }
+        if (!paymentData.cashPaymentMode) {
+            errors.cashPaymentMode = 'Please select a payment method';
         }
 
         // Discount validation
@@ -456,12 +648,13 @@ const OrderDetailsPage = () => {
             if (newStatus === 'Order Completed') {
                 const { data } = await axios.put(`${API_URL}/api/orders/${order._id}/status`, payload);
 
-                const updatedOrder = data.order || order;
+                let updatedOrder = data.order;
                 if (data.order) {
                     setOrder(data.order);
                 } else {
                     const refreshRes = await axios.get(`${API_URL}/api/orders/details/${orderId}`);
-                    setOrder(refreshRes.data.order);
+                    updatedOrder = refreshRes.data.order;
+                    setOrder(updatedOrder);
                 }
 
                 // Send professional text invoice/update to customer on completion ONLY if requested.
@@ -470,7 +663,13 @@ const OrderDetailsPage = () => {
                 }
 
                 // Show payment section for user to complete payment
-                setShowPaymentSection(true);
+                const remaining = Number(updatedOrder.remainingAmount ?? Math.max(
+                    0,
+                    Number(updatedOrder.price || 0) -
+                    Number(updatedOrder.advancePayment || 0) -
+                    Number(updatedOrder.discountAmount ?? updatedOrder.discount ?? 0)
+                ));
+                setShowPaymentSection(updatedOrder.status === 'Order Completed' && remaining > 0);
                 setUpdatingStatus(false);
                 return;
             }
@@ -501,6 +700,9 @@ const OrderDetailsPage = () => {
                 setOrder(refreshRes.data.order);
             }
         } catch (err) {
+            if (newStatus === 'Cutting Completed') {
+                setCuttingSwipeResetKey(previousKey => previousKey + 1);
+            }
             console.error('Error updating status:', err);
             alert(err.response?.data?.message || 'Failed to update order status');
         } finally {
@@ -517,6 +719,9 @@ const OrderDetailsPage = () => {
             console.log('Validation errors:', paymentErrors);
             return;
         }
+
+        setPaymentCompletionState('processing');
+        prepareAudioContext(paymentAudioContextRef);
 
         try {
             setUpdatingStatus(true);
@@ -559,13 +764,17 @@ const OrderDetailsPage = () => {
             }
 
             const { data } = await axios.put(`${API_URL}/api/orders/${order._id}/status`, payload);
-
-            if (data.order) {
-                setOrder(data.order);
-            } else {
+            let updatedOrder = data.order;
+            if (!updatedOrder) {
                 const refreshRes = await axios.get(`${API_URL}/api/orders/details/${orderId}`);
-                setOrder(refreshRes.data.order);
+                updatedOrder = refreshRes.data.order;
             }
+
+            setPaymentCompletionState('success');
+            playSuccessSound(paymentAudioContextRef);
+            await new Promise(resolve => window.setTimeout(resolve, 1000));
+            setPaymentCompletionState('idle');
+            setOrder(updatedOrder);
 
             // Hide payment section
             setShowPaymentSection(false);
@@ -574,9 +783,11 @@ const OrderDetailsPage = () => {
             setDeliveryData({
                 invoiceImageLink: data.invoiceImageLink || `${API_URL}/api/orders/${order._id}/invoice-jpg`
             });
+            await new Promise(resolve => window.setTimeout(resolve, 250));
             setShowDeliveryModal(true);
 
         } catch (err) {
+            setPaymentCompletionState('idle');
             console.error('Error completing payment:', err);
             alert(err.response?.data?.message || 'Failed to complete payment');
         } finally {
@@ -948,6 +1159,76 @@ const OrderDetailsPage = () => {
 
     return (
         <div className="flex h-screen overflow-hidden">
+            <AnimatePresence>
+                {paymentCompletionState !== 'idle' && (
+                    <motion.div
+                        key="payment-completion-overlay"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/70 p-5 backdrop-blur-md"
+                        role="alert"
+                        aria-live="assertive"
+                    >
+                        <div className="w-full max-w-sm rounded-3xl bg-white px-8 py-10 text-center shadow-2xl">
+                            <AnimatePresence mode="wait" initial={false}>
+                                {paymentCompletionState === 'processing' ? (
+                                    <motion.div
+                                        key="payment-processing"
+                                        initial={{ opacity: 0, scale: 0.9 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        exit={{ opacity: 0, scale: 0.9 }}
+                                        transition={{ duration: 0.2 }}
+                                    >
+                                        <div
+                                            role="status"
+                                            aria-label="Processing payment"
+                                            className="mx-auto mb-6 h-24 w-24 animate-spin rounded-full border-8 border-emerald-100 border-t-emerald-600"
+                                        />
+                                        <h2 className="text-2xl font-bold text-slate-800">Processing Payment</h2>
+                                        <p className="mt-2 text-sm text-slate-500">Please wait while we update this order.</p>
+                                    </motion.div>
+                                ) : (
+                                    <motion.div
+                                        key="payment-success"
+                                        initial={{ opacity: 0, scale: 0.9 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        transition={{ duration: 0.25 }}
+                                    >
+                                        <motion.div
+                                            initial={{ scale: 0, rotate: -90 }}
+                                            animate={{ scale: 1, rotate: 0 }}
+                                            transition={{ type: 'spring', stiffness: 300, damping: 18 }}
+                                            className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"
+                                        >
+                                            <motion.svg
+                                                className="h-14 w-14"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                                aria-hidden="true"
+                                            >
+                                                <motion.path
+                                                    initial={{ pathLength: 0 }}
+                                                    animate={{ pathLength: 1 }}
+                                                    transition={{ duration: 0.4, delay: 0.1 }}
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={3}
+                                                    d="M5 13l4 4L19 7"
+                                                />
+                                            </motion.svg>
+                                        </motion.div>
+                                        <h2 className="text-2xl font-bold text-emerald-700">Payment Completed!</h2>
+                                        <p className="mt-2 text-sm text-slate-500">Payment recorded successfully.</p>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
             <DashboardSidebar
                 tailorData={tailorData}
                 onLogout={handleLogout}
@@ -1376,9 +1657,8 @@ const OrderDetailsPage = () => {
                                                     handleStartEditingMeasurements();
                                                 }}
                                             >
-                                                <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                                                </svg>
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+
                                             </button>
                                         )
                                     )}
@@ -1622,40 +1902,21 @@ const OrderDetailsPage = () => {
                         </h2>
                         <div className="flex flex-col md:flex-row flex-wrap gap-3 md:gap-4">
                             {order.status === 'Order Created' && (
-                                <button
-                                    onClick={() => handleStatusUpdate('Cutting Completed')}
+                                <CuttingSwipeButton
                                     disabled={updatingStatus}
-                                    className="w-full md:flex-1 md:min-w-[200px] px-4 py-3 md:px-6 md:py-4 bg-blue-600 hover:bg-blue-700 text-white text-sm md:text-base font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                    resetKey={cuttingSwipeResetKey}
+                                    onConfirm={() => handleStatusUpdate('Cutting Completed')}
                                 >
-                                    {updatingStatus ? (
-                                        <span>Updating...</span>
-                                    ) : (
-                                        <>
-                                            <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
-                                            </svg>
-                                            <span>Mark Cutting Done</span>
-                                        </>
-                                    )}
-                                </button>
+                                    <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+                                    </svg>
+                                </CuttingSwipeButton>
                             )}
                             {order.status === 'Cutting Completed' && (
-                                <button
-                                    onClick={() => setShowCompletionModal(true)}
+                                <CompletionSwipeButton
                                     disabled={updatingStatus}
-                                    className="w-full md:flex-1 md:min-w-[200px] px-4 py-3 md:px-6 md:py-4 bg-green-600 hover:bg-green-700 text-white text-sm md:text-base font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                                >
-                                    {updatingStatus ? (
-                                        <span>Updating...</span>
-                                    ) : (
-                                        <>
-                                            <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                            </svg>
-                                            <span>Mark Order Completed</span>
-                                        </>
-                                    )}
-                                </button>
+                                    onConfirm={() => setShowCompletionModal(true)}
+                                />
                             )}
                             {/* PAYMENT SECTION - Shows after Order Completed */}
                             {order.status === 'Order Completed' && showPaymentSection && (
@@ -1754,17 +2015,22 @@ const OrderDetailsPage = () => {
 
                                     {/* Cash Payment Method */}
                                     <div className="mb-4">
-                                        <label className="block text-sm font-semibold text-slate-700 mb-2">Payment Method</label>
+                                        <label className="block text-sm font-semibold text-slate-700 mb-2">Payment Method *</label>
                                         <select
                                             value={paymentData.cashPaymentMode}
-                                            onChange={(e) => setPaymentData({ ...paymentData, cashPaymentMode: e.target.value })}
-                                            className="w-full p-2.5 border-2 border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500"
+                                            onChange={(e) => {
+                                                setPaymentData({ ...paymentData, cashPaymentMode: e.target.value });
+                                                setPaymentErrors(prev => ({ ...prev, cashPaymentMode: '' }));
+                                            }}
+                                            className={`w-full p-2.5 border-2 rounded-lg focus:outline-none focus:border-emerald-500 ${paymentErrors.cashPaymentMode ? 'border-red-400' : 'border-slate-200'}`}
                                         >
+                                            <option value="">Select Method</option>
                                             <option value="Cash">Cash</option>
                                             <option value="UPI">UPI</option>
                                             <option value="Card">Card</option>
                                             <option value="Online">Online</option>
                                         </select>
+                                        {paymentErrors.cashPaymentMode && <p className="text-red-500 text-xs mt-1">{paymentErrors.cashPaymentMode}</p>}
                                     </div>
 
                                     {/* Pay Now Amount - Shown for Pay Now and Partial modes */}
@@ -1931,22 +2197,11 @@ const OrderDetailsPage = () => {
 
                             {/* PAYMENT COMPLETED - Ready for Delivery */}
                             {order.status === 'Payment Completed' && (
-                                <button
-                                    onClick={() => handleStatusUpdate('Delivered')}
+                                <CompletionSwipeButton
                                     disabled={updatingStatus}
-                                    className="w-full md:flex-1 md:min-w-[200px] px-4 py-3 md:px-6 md:py-4 bg-slate-800 hover:bg-slate-900 text-white text-sm md:text-base font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                                >
-                                    {updatingStatus ? (
-                                        <span>Updating...</span>
-                                    ) : (
-                                        <>
-                                            <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
-                                            </svg>
-                                            <span>Mark as Delivered</span>
-                                        </>
-                                    )}
-                                </button>
+                                    label="Slide right to mark as delivered"
+                                    onConfirm={() => handleStatusUpdate('Delivered')}
+                                />
                             )}
 
                             {order.status === 'Order Completed' && !showPaymentSection && order.deliveredAt && order.paymentStatus === 'paid' && (

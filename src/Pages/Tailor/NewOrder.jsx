@@ -1,8 +1,114 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion, useMotionValue, useTransform } from 'framer-motion';
 import DashboardSidebar from '../../components/Tailor/DashboardSidebar';
 import axios from 'axios';
 import API_URL from '../../config/api';
+import { closeAudioContext, playClothStackSound, prepareAudioContext } from '../../utils/successSound';
+
+const SwipeToCreateOrderButton = ({ disabled, label, onConfirm, resetKey }) => {
+    const trackRef = useRef(null);
+    const swipeX = useMotionValue(0);
+    const labelOpacity = useTransform(swipeX, [0, 100], [1, 0]);
+    const trackFillWidth = useTransform(swipeX, distance => {
+        const trackWidth = trackRef.current?.clientWidth || 64;
+        return `${Math.min(trackWidth, 64 + distance)}px`;
+    });
+
+    useEffect(() => {
+        if (!disabled) {
+            swipeX.set(0);
+        }
+    }, [disabled, resetKey, swipeX]);
+
+    const handleDragEnd = (_, info) => {
+        const trackWidth = trackRef.current?.getBoundingClientRect().width || 0;
+        const maxDrag = Math.max(0, trackWidth - 64);
+
+        if (info.offset.x >= maxDrag * 0.72) {
+            onConfirm();
+        }
+        swipeX.set(0);
+    };
+
+    const handleKeyDown = event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onConfirm();
+        }
+    };
+
+    return (
+        <div
+            ref={trackRef}
+            className="relative h-14 w-full overflow-hidden rounded-full border border-[#d8c5b8] bg-[#f1e8e2]"
+        >
+            <motion.div
+                className="absolute inset-y-0 left-0 rounded-full bg-[#6b4423]"
+                style={{ width: trackFillWidth }}
+                aria-hidden="true"
+            />
+            <motion.span
+                className="pointer-events-none absolute inset-0 flex items-center justify-center px-16 text-center text-sm font-semibold text-[#573619]"
+                style={{ opacity: labelOpacity }}
+            >
+                {label}
+            </motion.span>
+            <motion.button
+                type="button"
+                drag="x"
+                dragConstraints={trackRef}
+                dragElastic={0.04}
+                dragMomentum={false}
+                onDragEnd={handleDragEnd}
+                onKeyDown={handleKeyDown}
+                disabled={disabled}
+                aria-label={`${label}. Press Enter or Space to continue.`}
+                style={{ x: swipeX }}
+                className="absolute left-1 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 touch-pan-y cursor-grab items-center justify-center rounded-full bg-white text-[#6b4423] shadow-md active:cursor-grabbing disabled:cursor-not-allowed"
+            >
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 7.5 12 4l8 3.5-8 3.5-8-3.5Z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="m4 11 8 3.5 8-3.5M4 14.5 12 18l8-3.5" />
+                </svg>
+            </motion.button>
+        </div>
+    );
+};
+
+const ClothStackAnimation = ({ dropBundle = false }) => (
+    <motion.div
+        className="mx-auto mb-5 flex h-32 w-36 items-center justify-center rounded-3xl bg-emerald-50"
+        role="img"
+        aria-label={dropBundle ? 'A folded cloth bundle lands on a stack' : 'Stack of folded clothes'}
+    >
+        <svg className="h-28 w-36" viewBox="0 0 160 120" fill="none" aria-hidden="true">
+            <motion.g
+                animate={{ y: dropBundle ? [0, 2, 0] : [0, -2, 0] }}
+                transition={dropBundle
+                    ? { duration: 0.25, delay: 0.38 }
+                    : { duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+            >
+                <rect x="27" y="84" width="106" height="18" rx="6" fill="#B78259" />
+                <path d="M37 90h86M37 96h32" stroke="#E8CBAA" strokeWidth="2" strokeLinecap="round" />
+                <rect x="37" y="66" width="86" height="18" rx="6" fill="#8395A8" />
+                <path d="M47 72h66M47 78h27" stroke="#DDE5EC" strokeWidth="2" strokeLinecap="round" />
+                <rect x="45" y="48" width="70" height="18" rx="6" fill="#D7AD83" />
+                <path d="M55 54h50M55 60h22" stroke="#F5E2CA" strokeWidth="2" strokeLinecap="round" />
+            </motion.g>
+            {dropBundle && (
+                <motion.g
+                    initial={{ y: -38, rotate: -8, opacity: 0 }}
+                    animate={{ y: 0, rotate: 0, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 14, delay: 0.1 }}
+                >
+                    <rect x="51" y="30" width="58" height="18" rx="6" fill="#A87591" />
+                    <path d="M61 36h38M61 42h20" stroke="#EBD8E5" strokeWidth="2" strokeLinecap="round" />
+                </motion.g>
+            )}
+        </svg>
+    </motion.div>
+);
 
 const NewOrder = () => {
     const navigate = useNavigate();
@@ -16,6 +122,8 @@ const NewOrder = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
+    const [orderCreationState, setOrderCreationState] = useState('idle');
+    const [orderSwipeResetKey, setOrderSwipeResetKey] = useState(0);
     const [createdOrder, setCreatedOrder] = useState(null);
     const [invoiceInfo, setInvoiceInfo] = useState(null);
     const [invoiceLink, setInvoiceLink] = useState('');
@@ -31,6 +139,10 @@ const NewOrder = () => {
     const dateInputRef = useRef(null);
     const advancePaymentRef = useRef(null);
     const manualPayLaterDateRef = useRef(null);
+    const orderCreationAudioContextRef = useRef(null);
+    const orderFormRef = useRef(null);
+
+    useEffect(() => () => closeAudioContext(orderCreationAudioContextRef), []);
 
     // Measurement Autofill State
     const [pastOrders, setPastOrders] = useState([]);
@@ -731,6 +843,8 @@ const NewOrder = () => {
 
         try {
             setLoading(true);
+            setOrderCreationState('processing');
+            prepareAudioContext(orderCreationAudioContextRef);
 
             // Prepare order items for backend
             const preparedItems = orderItems.map(item => {
@@ -786,6 +900,11 @@ const NewOrder = () => {
             setInvoiceLink(response.data?.invoiceLink || response.data?.invoice?.link || '');
             setWhatsappLink(response.data?.whatsappLink || '');
             setSuccess('Order created successfully!');
+            setOrderCreationState('success');
+            playClothStackSound(orderCreationAudioContextRef);
+            await new Promise(resolve => window.setTimeout(resolve, 1000));
+            setOrderCreationState('idle');
+            await new Promise(resolve => window.setTimeout(resolve, 250));
             setShowInvoiceModal(true);
             if (orderEntryMode === 'manual') {
                 const phoneToCopy = response.data?.customerPhone || customerInfo.customerPhone;
@@ -816,6 +935,8 @@ const NewOrder = () => {
             // Keep form state for viewing invoice / resending
 
         } catch (err) {
+            setOrderCreationState('idle');
+            setOrderSwipeResetKey(previousKey => previousKey + 1);
             console.error('Error creating order:', err);
             setError(err.response?.data?.message || 'Failed to create order. Please try again.');
         } finally {
@@ -927,7 +1048,7 @@ const NewOrder = () => {
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit}>
+                    <form ref={orderFormRef} onSubmit={handleSubmit}>
                         {/* Error/Success Messages */}
 
 
@@ -1050,6 +1171,7 @@ const NewOrder = () => {
                                                 type="date"
                                                 id="hiddenDatePicker"
                                                 ref={dateInputRef}
+                                                value={parseDdMmYyyyToIso(customerInfo.dueDate)}
                                                 min={new Date().toISOString().split('T')[0]}
                                                 onChange={(e) => {
                                                     const dateVal = e.target.value;
@@ -1593,17 +1715,60 @@ const NewOrder = () => {
 
                         {/* Submit Buttons */}
                         <div className="fixed bottom-16 left-0 right-0 p-4 bg-white border-t border-gray-200 z-30 flex gap-3 md:static md:bg-transparent md:border-0 md:p-0 md:justify-end">
-                            <button
-                                type="submit"
+                            <SwipeToCreateOrderButton
                                 disabled={loading}
-                                className="flex-1 md:flex-none px-6 py-3 bg-linear-to-r from-[#6b4423] to-[#8b5a3c] hover:from-[#573619] hover:to-[#6b4423] text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed order-2 md:order-0"
-                            >
-                                {loading ? 'Creating...' : (orderEntryMode === 'manual' ? 'Create Manual Bill' : 'Create Order')}
-                            </button>
+                                resetKey={orderSwipeResetKey}
+                                label={orderEntryMode === 'manual' ? 'Slide right to create manual bill' : 'Slide right to create order'}
+                                onConfirm={() => orderFormRef.current?.requestSubmit()}
+                            />
                         </div>
                     </form>
                 </div>
             </main>
+
+                <AnimatePresence>
+                    {orderCreationState !== 'idle' && (
+                        <motion.div
+                            key="order-creation-overlay"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/70 p-5 backdrop-blur-md"
+                            role="alert"
+                            aria-live="assertive"
+                        >
+                            <div className="w-full max-w-sm rounded-3xl bg-white px-8 py-10 text-center shadow-2xl">
+                                <AnimatePresence mode="wait" initial={false}>
+                                    {orderCreationState === 'processing' ? (
+                                        <motion.div
+                                            key="order-creation-processing"
+                                            initial={{ opacity: 0, scale: 0.9 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            exit={{ opacity: 0, scale: 0.9 }}
+                                            transition={{ duration: 0.2 }}
+                                        >
+                                            <ClothStackAnimation />
+                                            <h2 className="text-2xl font-bold text-slate-800">Creating Order</h2>
+                                            <p className="mt-2 text-sm text-slate-500">Please wait while we save the order.</p>
+                                        </motion.div>
+                                    ) : (
+                                        <motion.div
+                                            key="order-creation-success"
+                                            initial={{ opacity: 0, scale: 0.9 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            transition={{ duration: 0.25 }}
+                                        >
+                                            <ClothStackAnimation dropBundle />
+                                            <h2 className="text-2xl font-bold text-emerald-700">Order Created Successfully!</h2>
+                                            <p className="mt-2 text-sm text-slate-500">Your order is ready and the invoice has been generated.</p>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
 
             {showInvoiceModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -1621,7 +1786,7 @@ const NewOrder = () => {
                         </div>
 
                         <div className="p-6">
-                            {createdOrder?.isManualBill ? (
+                            {createdOrder?.isManualBill && (
                                 <div className="mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center justify-center">
                                     {createdOrder?._id && (
                                         <img
@@ -1630,13 +1795,6 @@ const NewOrder = () => {
                                             className="max-h-64 object-contain shadow-md rounded-lg border border-slate-200 bg-white"
                                         />
                                     )}
-                                </div>
-                            ) : (
-                                <div className="mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                                    <p className="text-sm font-semibold text-slate-800 mb-2">Text Invoice</p>
-                                    <p className="text-xs text-slate-600">
-                                        A WhatsApp text invoice will be sent, same as previous order flow.
-                                    </p>
                                 </div>
                             )}
 

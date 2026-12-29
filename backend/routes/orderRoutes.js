@@ -198,8 +198,21 @@ router.get('/details/:orderId', async (req, res) => {
             return res.status(404).json({ message: 'Order not found' });
         }
 
+        const remainingAmount = Number(order.remainingAmount ?? Math.max(
+            0,
+            Number(order.price || 0) -
+            Number(order.advancePayment || 0) -
+            Number(order.discountAmount ?? order.discount ?? 0)
+        ));
+
         if (order.status === 'Order Completed' && order.deliveredAt) {
             order.status = 'Delivered';
+            order = await order.save();
+        } else if (order.status === 'Order Completed' && remainingAmount === 0) {
+            order.status = 'Payment Completed';
+            order.paymentStatus = 'paid';
+            order.isPaid = true;
+            order.paymentCompletedAt = order.paymentCompletedAt || new Date();
             order = await order.save();
         }
 
@@ -375,7 +388,11 @@ router.post('/', async (req, res) => {
         const calculatedPrice = isMultiItem
             ? orderItems.reduce((sum, item) => sum + (item.totalPrice || 0), 0)
             : price;
-            
+        const calculatedRemainingAmount = remainingAmount !== undefined
+            ? Math.max(0, Number(remainingAmount))
+            : Math.max(0, Number(calculatedPrice || 0) - Number(advancePayment || 0) - Number(discountAmount || 0));
+        const isPaidAtCreation = calculatedRemainingAmount === 0;
+
         let orderData = {
             tailorId,
             customerId: finalCustomerId,
@@ -388,13 +405,12 @@ router.post('/', async (req, res) => {
             advancePayment: advancePayment || 0,
             status: status || 'Order Created',
             paymentMode: paymentMode || 'Cash',
-            paymentStatus: paymentStatus || 'unpaid',
+            paymentStatus: isPaidAtCreation ? 'paid' : (paymentStatus || 'unpaid'),
             discountAmount: Number(discountAmount || 0),
             discount: Number(discountAmount || 0),
             currentPaymentAmount: Number(currentPaymentAmount || 0),
-            remainingAmount: remainingAmount !== undefined
-                ? Math.max(0, Number(remainingAmount))
-                : Math.max(0, Number(calculatedPrice || 0) - Number(advancePayment || 0) - Number(discountAmount || 0)),
+            remainingAmount: calculatedRemainingAmount,
+            isPaid: isPaidAtCreation,
             payLaterEnabled: isManual ? Boolean(payLaterEnabled) : false,
             payLaterAmount: Number(payLaterAmount || 0),
             payLaterDate: payLaterDate || undefined,
@@ -526,6 +542,14 @@ router.put('/:orderId/status', async (req, res) => {
             });
         }
 
+        const remainingBalance = Number(order.remainingAmount ?? Math.max(
+            0,
+            Number(order.price || 0) -
+            Number(order.advancePayment || 0) -
+            Number(order.discountAmount ?? order.discount ?? 0)
+        ));
+        const completePaymentWithOrder = status === 'Order Completed' && remainingBalance === 0;
+
         // Update status and timestamps
         const updateData = { status };
 
@@ -533,6 +557,15 @@ router.put('/:orderId/status', async (req, res) => {
             updateData.cuttingCompletedAt = new Date();
         } else if (status === 'Order Completed') {
             updateData.completedAt = new Date();
+            if (completePaymentWithOrder) {
+                updateData.status = 'Payment Completed';
+                updateData.paymentCompletedAt = new Date();
+                updateData.paymentStatus = 'paid';
+                updateData.remainingAmount = 0;
+                updateData.isPaid = true;
+                updateData.payLaterEnabled = false;
+                updateData.payLaterAmount = 0;
+            }
         } else if (status === 'Payment Completed') {
             // New payment step
             updateData.paymentCompletedAt = new Date();
@@ -606,7 +639,7 @@ router.put('/:orderId/status', async (req, res) => {
         );
 
         // Update Invoice if it exists
-        if (status === 'Payment Completed' || status === 'Delivered') {
+        if (updatedOrder.status === 'Payment Completed' || updatedOrder.status === 'Delivered') {
             try {
                 const discount = Number(updatedOrder.discountAmount || updatedOrder.discount || 0);
                 const totalAmount = Number(updatedOrder.price);
@@ -632,11 +665,11 @@ router.put('/:orderId/status', async (req, res) => {
         // Generate Invoice Image Link if Delivered
         let whatsappMessage = '';
         let invoiceImageLink = '';
-        if (status === 'Payment Completed' || status === 'Delivered') {
+        if (updatedOrder.status === 'Payment Completed' || updatedOrder.status === 'Delivered') {
             try {
                 const baseUrl = process.env.API_URL || `${req.protocol}://${req.get('host')}`;
                 invoiceImageLink = `${baseUrl}/api/orders/${updatedOrder._id}/invoice-jpg`;
-                console.log(`Generating ${status} Invoice Image for Order:`, updatedOrder._id);
+                console.log(`Generating ${updatedOrder.status} Invoice Image for Order:`, updatedOrder._id);
             } catch (err) {
                 console.error('Error generating invoice image link:', err);
             }
